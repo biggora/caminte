@@ -34,7 +34,8 @@ describe(driver + ' - relation:', function () {
 
     before(function (done) {
         setTimeout(function(){
-            schema.autoupdate(function () {
+            schema.autoupdate(function (err) {
+                if (err) { return done(err); }
                 user = new User(newUser);
                 user.save(function () {
                     return done && done();

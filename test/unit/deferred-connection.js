@@ -30,6 +30,24 @@ function deferredAdapter() {
       state.finish = callback;
     },
     define: function () {},
+    autoupdate: function (callback) {
+      calls.push({ method: 'autoupdate' });
+      process.nextTick(function () {
+        callback(null);
+      });
+    },
+    automigrate: function (callback) {
+      calls.push({ method: 'automigrate' });
+      process.nextTick(function () {
+        callback(null);
+      });
+    },
+    isActual: function (callback) {
+      calls.push({ method: 'isActual' });
+      process.nextTick(function () {
+        callback(null, true);
+      });
+    },
     create: function (model, data, callback) {
       calls.push({ method: 'create', data: data });
       process.nextTick(function () {
@@ -301,5 +319,82 @@ describe('utils.extend / helpers.merge', function () {
 
   it('should refuse constructor and prototype keys', function () {
     utils.extend({}, JSON.parse('{"constructor": "x", "prototype": "y"}')).should.eql({});
+  });
+});
+
+/**
+ * automigrate, autoupdate and isActual of the schema go to the adapter
+ * directly: called before the connection is ready they used to fail
+ * inside the adapter, and the error was easy to overlook.
+ */
+describe('schema methods made before the schema is connected', function () {
+  'use strict';
+  var harness, schema;
+
+  beforeEach(function () {
+    harness = deferredAdapter();
+    schema = new Schema(harness.adapter);
+    schema.define('User', { name: { type: String } });
+  });
+
+  it('should run autoupdate on the adapter only once connected', function (done) {
+    schema.autoupdate(function (err) {
+      should.not.exist(err);
+      harness.calls.map(function (c) { return c.method; }).should.eql(['autoupdate']);
+      done();
+    });
+    harness.calls.should.have.length(0);
+    harness.state.connect();
+  });
+
+  it('should resolve the promise of autoupdate after the connection', function (done) {
+    var settled = false;
+    schema.autoupdate().then(function () {
+      settled = true;
+      schema.connected.should.be.true();
+      done();
+    }).catch(done);
+    setImmediate(function () {
+      settled.should.be.false();
+      harness.state.connect();
+    });
+  });
+
+  it('should report the error of a failed connection from autoupdate', function (done) {
+    var failure = new Error('connection refused');
+    schema.autoupdate(function (err) {
+      err.should.equal(failure);
+      harness.calls.should.have.length(0);
+      done();
+    });
+    harness.state.fail(failure);
+  });
+
+  it('should refuse autoupdate of a schema whose connection failed before', function (done) {
+    var failure = new Error('connection refused');
+    harness.state.fail(failure);
+    schema.autoupdate(function (err) {
+      err.should.equal(failure);
+      harness.calls.should.have.length(0);
+      done();
+    });
+  });
+
+  it('should wait for the connection in automigrate and isActual as well', function (done) {
+    var results = [];
+    schema.automigrate(function (err) {
+      should.not.exist(err);
+      results.push('automigrate');
+      schema.isActual(function (err, actual) {
+        should.not.exist(err);
+        actual.should.be.true();
+        results.push('isActual');
+        results.should.eql(['automigrate', 'isActual']);
+        harness.calls.map(function (c) { return c.method; }).should.eql(['automigrate', 'isActual']);
+        done();
+      });
+    });
+    harness.calls.should.have.length(0);
+    harness.state.connect();
   });
 });

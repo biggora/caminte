@@ -28,9 +28,7 @@ describe(driver + ' - Article unit:', function () {
     var article, id, newArticle = samples.articles[0];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        schema.autoupdate(done);
     });
 
     after(function (done) {

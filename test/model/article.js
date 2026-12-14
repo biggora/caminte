@@ -26,9 +26,7 @@ describe(driver + ' - Article model:', function () {
 
     before(function (done) {
         setTimeout(function() {
-            schema.autoupdate(function(){
-                return done && done();
-            });
+            schema.autoupdate(done);
         }, 500);
     });
 

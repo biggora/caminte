@@ -31,7 +31,8 @@ describe(driver + ' - schema scope:', function () {
     before(function (done) {
         setTimeout(function(){
             category = new Category(newCategory);
-            schema.autoupdate(function () {
+            schema.autoupdate(function (err) {
+                if (err) { return done(err); }
                 category.save(function () {
                     return done && done();
                 });

@@ -339,6 +339,10 @@ const schema = new Schema('nano', {
 - Conflict resolution
 - Replication support
 
+**Notes:**
+- Call `schema.autoupdate()` before the first query: it writes the design document every model needs for its queries
+- The database is created when the schema connects; `schema.autoupdate()` waits for that connection
+
 ---
 
 ## Cassandra

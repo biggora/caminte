@@ -98,6 +98,16 @@ Read this before upgrading: a query can give another answer than before.
 - Neo4j bound a non-list value of `in` as it was; it is a list of one now.
 - MongoDB: an empty `or` is a condition that matches nothing instead of an
   error from the driver.
+- `schema.autoupdate()`, `schema.automigrate()` and `schema.isActual()` ran
+  on the adapter before the schema was connected and failed inside it.
+  They wait for the connection now, as the model methods do, and report
+  the error of a failed connection.
+- CouchDB: the adapter knew a model only once its design document was
+  written, and that request could come too early for a database that
+  was being created: the first call of the model failed with a
+  `TypeError` and the design document never arrived. The model is known
+  as soon as it is defined, and `schema.autoupdate()` writes the design
+  documents; the schema is connected once its database exists.
 
 ### Removed
 
@@ -141,6 +151,9 @@ Read this before upgrading: a query can give another answer than before.
   administrator is set (the server answers 401 to `/pools` from then on).
 - `"prepare": "husky || exit 0"`: `npm install` and `npm pack` of a
   checkout without the development dependencies no longer fail on husky.
+- The `before` hooks of the suites pass the error of `autoupdate` to
+  `done` instead of swallowing it, and an unhandled rejection fails the
+  running test: both used to show as a timeout only.
 
 ### Not covered by an integration suite
 

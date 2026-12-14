@@ -15,6 +15,12 @@ var onlyJs = function(file) {
 /* create the directory of the sqlite databases */
 fs.mkdirSync(dbDir + '/test', {recursive: true});
 
+/* an error thrown by a test callback that an adapter called turns into a
+   rejection nobody handles: without this it would only show as a timeout */
+process.on('unhandledRejection', function (err) {
+    throw err;
+});
+
 /* units tests */
 var units = fs.readdirSync(__dirname+'/unit').filter(onlyJs);
 

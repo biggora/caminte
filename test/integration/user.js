@@ -28,9 +28,7 @@ describe(driver + ' - User unit:', function () {
     var user, id, newUser = samples.users[0];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        schema.autoupdate(done);
     });
 
     after(function (done) {

@@ -25,7 +25,8 @@ describe(driver + ' - queries:', function () {
 
     before(function (done) {
         setTimeout(function(){
-            schema.autoupdate(function () {
+            schema.autoupdate(function (err) {
+                if (err) { return done(err); }
                 var cnt = newCategories.length;
                 if (!cnt) {
                     return done && done();

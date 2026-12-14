@@ -25,7 +25,8 @@ describe(driver + ' - schema types:', function () {
 
     before(function (done) {
         setTimeout(function(){
-            schema.autoupdate(function () {
+            schema.autoupdate(function (err) {
+                if (err) { return done(err); }
                 Article.create(newArticle, function (err, created) {
                     id = created.id;
                     Article.findById(id, function (err, found) {
