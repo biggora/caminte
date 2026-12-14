@@ -146,8 +146,8 @@ jobs:
         run: ${{ matrix.init }}
 
       # `--wait` reports a container healthy as soon as one healthcheck probe
-      # passes, and a server may still be starting then: the Firebird image
-      # kills and starts its server again after it created the database
+      # passes, and a server may still be starting then: the Firebird, MySQL
+      # and MariaDB images start their server twice
       - name: Wait for the databases to answer
         run: node docker/wait-ready.js ${{ matrix.drivers }}
         env:

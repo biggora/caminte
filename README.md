@@ -245,13 +245,13 @@ one has neither an administrator nor a bucket:
     $ npm run docker:couchbase:init
 
 `docker compose up --wait` returns as soon as a server passed its
-healthcheck once, and some of them are still starting then: the Firebird
-image starts its server twice, Couchbase brings its query and index services
-up after the bucket. A suite that runs right after `docker:up` can lose a
-connection because of it, so wait for the servers to answer real requests
-first:
+healthcheck once, and some of them are still starting then: the Firebird,
+MySQL and MariaDB images start their server twice, Couchbase brings its
+query and index services up after the bucket. A suite that runs right
+after `docker:up` can lose a connection because of it, so wait for the
+servers to answer real requests first:
 
-    $ node docker/wait-ready.js firebird couchdb couchbase
+    $ node docker/wait-ready.js mysql firebird couchdb couchbase
 
 The workflow does this before every integration suite. The script takes the
 names of the servers to wait for and exits with an error when one of them

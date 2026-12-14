@@ -6,10 +6,11 @@
  *
  * `docker compose up --wait` reports a container healthy as soon as one
  * healthcheck probe passes, and a server may still be starting then: the
- * Firebird image kills and starts its server again after it created the
- * database, Couchbase restarts its services while a new bucket comes up.
- * The suites that start too early lose connections, and node-firebird never
- * calls back for a connection that the server accepted but did not answer.
+ * Firebird, MySQL and MariaDB images kill and start their server again
+ * after they set up their data, Couchbase restarts its services while a
+ * new bucket comes up. The suites that start too early lose connections,
+ * and node-firebird never calls back for a connection that the server
+ * accepted but did not answer.
  *
  * Every server is asked with the protocol its adapter uses, until it
  * answered several times in a row.
@@ -69,7 +70,45 @@ function run(query, authorization, statement) {
   });
 }
 
+// a statement on a connection of its own, with the driver of the adapter
+function statement(module) {
+  return function (conf) {
+    const driver = require(module);
+    const options = {
+      host: conf.host,
+      port: Number(conf.port),
+      user: conf.username,
+      password: conf.password,
+      database: conf.database,
+    };
+    return new Promise(function (resolve, reject) {
+      const client = typeof driver.createConnection === 'function' ? driver.createConnection(options) : new driver.Client(options);
+      // a failure of the connection after it answered is not the answer
+      client.on('error', function () {});
+      client.connect(function (err) {
+        if (err) {
+          return reject(err);
+        }
+        client.query('SELECT 1', function (err) {
+          client.end();
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+    });
+  };
+}
+
 const probes = {
+  // the MySQL and MariaDB images start their server twice as well, and the
+  // first one does not listen on the network
+  mysql: statement('mysql2'),
+  mariadb: statement('mysql2'),
+  postgres: statement('pg'),
+
   // a statement on a connection of its own: every schema of the suites
   // attaches to the server separately
   firebird(conf) {
