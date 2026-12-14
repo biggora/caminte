@@ -108,6 +108,14 @@ Read this before upgrading: a query can give another answer than before.
   `TypeError` and the design document never arrived. The model is known
   as soon as it is defined, and `schema.autoupdate()` writes the design
   documents; the schema is connected once its database exists.
+- MySQL and MariaDB: a model with a `unique` property failed at
+  `schema.automigrate()` and `schema.autoupdate()` with `Duplicate key
+  name`. The column was declared `UNIQUE`, and the one statement that
+  creates the named indexes could not add a second unique index of the
+  same name; with it, every index of that statement was lost, the plain
+  ones too. A unique property is the named UNIQUE index alone now. A
+  table that caminte 0.4.1 left is completed by the next `autoupdate()`
+  (#147).
 
 ### Removed
 
