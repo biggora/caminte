@@ -127,6 +127,20 @@ Read this before upgrading: a query can give another answer than before.
   node-firebird 2.27.1 (the adapter was verified with 1.1.9 as well).
 - A `files` whitelist: the package contains `index.js`, `lib/`,
   `types/index.d.ts`, `CHANGELOG.md`, `MIGRATION.md` and `SECURITY.md`.
+- `docker/wait-ready.js` waits until the servers of an integration leg
+  answer real requests; the workflow runs it before every suite. `docker
+  compose up --wait` returns as soon as a server passed its healthcheck
+  once, and a suite that starts then can lose a connection: node-firebird
+  never calls back for a connection that the server accepted but did not
+  answer, and the model calls of that schema wait forever.
+- `docker/couchbase-init.sh` sets the index storage mode of the cluster
+  (`forestdb`) and waits for the primary index of the bucket. Without the
+  storage mode the server refuses every index, and the queries of the
+  suite on the bucket failed.
+- The Couchbase healthcheck of `docker-compose.yml` also passes once the
+  administrator is set (the server answers 401 to `/pools` from then on).
+- `"prepare": "husky || exit 0"`: `npm install` and `npm pack` of a
+  checkout without the development dependencies no longer fail on husky.
 
 ### Not covered by an integration suite
 

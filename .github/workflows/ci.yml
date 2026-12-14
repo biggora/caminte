@@ -145,6 +145,14 @@ jobs:
         if: matrix.init != ''
         run: ${{ matrix.init }}
 
+      # `--wait` reports a container healthy as soon as one healthcheck probe
+      # passes, and a server may still be starting then: the Firebird image
+      # kills and starts its server again after it created the database
+      - name: Wait for the databases to answer
+        run: node docker/wait-ready.js ${{ matrix.drivers }}
+        env:
+          CAMINTE_DOCKER: '1'
+
       - name: Run the suites
         run: |
           for driver in ${{ matrix.drivers }}; do

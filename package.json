@@ -137,7 +137,7 @@
         "lint": "eslint index.js lib test",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "prepare": "husky",
+        "prepare": "husky || exit 0",
         "test:bench": "mocha test/benchmark --exit --timeout 30000 -r should -R spec"
     },
     "engines": {

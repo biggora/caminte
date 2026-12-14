@@ -188,7 +188,8 @@ services:
       - "8093:8093"
       - "11210:11210"
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8091/pools"]
+      # the server answers 401 once the administrator is set: it is up all the same
+      test: ["CMD-SHELL", "status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8091/pools); [ \"$$status\" = 200 ] || [ \"$$status\" = 401 ]"]
       interval: 10s
       timeout: 10s
       retries: 20
