@@ -135,6 +135,9 @@ Read this before upgrading: a query can give another answer than before.
   and for its resolution, the pair for a CommonJS package. `baseUrl` and
   `paths` are gone: the type files import `./index` directly. The
   definitions and the type tests pass unchanged.
+- lint-staged 17 runs the pre-commit hook. It declares Node.js 22.22.1 or
+  newer, and it runs on Node.js 20 as well, where npm only warns when it
+  installs.
 - The drivers in the development dependencies: mongodb ^7.10.0,
   mongoose ^9.13.4, mysql2 ^3.26.6, pg ^8.23.1, redis ^6.4.0, sqlite3
   ^6.0.1, nano ^10.1.4, arangojs ^10.7.0, neo4j-driver ^6.3.2,
