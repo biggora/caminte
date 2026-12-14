@@ -146,7 +146,7 @@
     "dependencies": {},
     "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@types/node": "^20.11.0",
+        "@types/node": "^26.6.12",
         "arangojs": "^10.7.0",
         "async": "^3.2.5",
         "cassandra-driver": "^4.10.0",
