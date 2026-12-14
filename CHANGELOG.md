@@ -130,6 +130,11 @@ Read this before upgrading: a query can give another answer than before.
 - `npm run check:types`, `npm run test:cov` (80 % of the statements, lines
   and functions, 65 % of the branches), `npm run docker:up` and
   `npm run docker:down`.
+- The types are checked with TypeScript 7: it removed `moduleResolution`
+  `node10` and `baseUrl`, so `tsconfig.json` names `nodenext` for the module
+  and for its resolution, the pair for a CommonJS package. `baseUrl` and
+  `paths` are gone: the type files import `./index` directly. The
+  definitions and the type tests pass unchanged.
 - The drivers in the development dependencies: mongodb ^7.10.0,
   mongoose ^9.13.4, mysql2 ^3.26.6, pg ^8.23.1, redis ^6.4.0, sqlite3
   ^6.0.1, nano ^10.1.4, arangojs ^10.7.0, neo4j-driver ^6.3.2,
