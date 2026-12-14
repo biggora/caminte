@@ -142,6 +142,17 @@ Read this before upgrading: a query can give another answer than before.
   nyc and test-exclude, which ask for glob 13 and minimatch 10: those have
   advisories of December 2026, and the newer versions run on Node.js 20.
   The suites and the coverage pass with them.
+- `overrides` in `package.json` install tar 8 and node-gyp 13 for sqlite3,
+  cmake-js and node-gyp, which ask for tar 7: tar 7 has the advisories of
+  December 2026 and no 7.x is patched. node-gyp goes with tar 8, which has
+  a new interface: with tar 8, node-gyp 12 cannot extract the headers.
+  Both need Node.js 22. On Node.js 20 npm warns about tar and installs no
+  node-gyp, so a build uses the node-gyp of npm. The unit, security and
+  SQLite suites and the coverage pass on Node.js 20, 22 and 24. sqlite3
+  6.0.1 extracts its sources with the synchronous interface of tar 7: with
+  tar 8 its `VERSION` file stays, the one that conflicts with the C++20
+  `<version>` header on Windows and macOS, so a build of sqlite3 from
+  source is affected there. The prebuilt binary is not affected.
 - A `files` whitelist: the package contains `index.js`, `lib/`,
   `types/index.d.ts`, `CHANGELOG.md`, `MIGRATION.md` and `SECURITY.md`.
 - `docker/wait-ready.js` waits until the servers of an integration leg
