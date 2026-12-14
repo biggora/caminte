@@ -131,10 +131,13 @@ Read this before upgrading: a query can give another answer than before.
   and functions, 65 % of the branches), `npm run docker:up` and
   `npm run docker:down`.
 - The drivers in the development dependencies: mongodb ^7.10.0,
-  mongoose ^9.13.4, mysql2 ^3.26.6, pg ^8.23.1, redis ^4.6.0, sqlite3
-  ^6.0.1, nano ^10.1.4, arangojs ^10.7.0, neo4j-driver ^5.28.3,
+  mongoose ^9.13.4, mysql2 ^3.26.6, pg ^8.23.1, redis ^6.4.0, sqlite3
+  ^6.0.1, nano ^10.1.4, arangojs ^10.7.0, neo4j-driver ^6.3.2,
   cassandra-driver ^4.10.0, couchbase ^4.8.0, rethinkdb ^2.4.0, and
   node-firebird 2.27.1 (the adapter was verified with 1.1.9 as well).
+- `.github/dependabot.yml` tells Dependabot to leave the majors of nano
+  alone: nano 11 has no callback API, which the CouchDB adapter is written
+  with, and it needs Node.js 22.
 - A `files` whitelist: the package contains `index.js`, `lib/`,
   `types/index.d.ts`, `CHANGELOG.md`, `MIGRATION.md` and `SECURITY.md`.
 - `docker/wait-ready.js` waits until the servers of an integration leg
