@@ -175,6 +175,10 @@
         "ts-node": "^10.9.2",
         "typescript": "^5.3.3"
     },
+    "overrides": {
+        "glob": "^15.0.5",
+        "minimatch": "^11.0.13"
+    },
     "lint-staged": {
         "*.js": "eslint --fix"
     }

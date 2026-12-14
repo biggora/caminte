@@ -138,6 +138,10 @@ Read this before upgrading: a query can give another answer than before.
 - `.github/dependabot.yml` tells Dependabot to leave the majors of nano
   alone: nano 11 has no callback API, which the CouchDB adapter is written
   with, and it needs Node.js 22.
+- `overrides` in `package.json` install glob 15 and minimatch 11 for mocha,
+  nyc and test-exclude, which ask for glob 13 and minimatch 10: those have
+  advisories of December 2026, and the newer versions run on Node.js 20.
+  The suites and the coverage pass with them.
 - A `files` whitelist: the package contains `index.js`, `lib/`,
   `types/index.d.ts`, `CHANGELOG.md`, `MIGRATION.md` and `SECURITY.md`.
 - `docker/wait-ready.js` waits until the servers of an integration leg
