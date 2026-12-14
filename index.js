@@ -1,18 +1,27 @@
 /**
  * Module dependencies
  */
-var schema = require('./lib/schema');
-var pkg = require('./package');
-var abc = require('./lib/abstract-class');
-var vld = require('./lib/validatable');
-var Schema = schema.Schema;
+const abc = require('./lib/abstract-class');
+const vld = require('./lib/validatable');
+const utils = require('./lib/utils');
+const Schema = require('./lib/schema').Schema;
+const Query = require('./lib/query');
+const List = require('./lib/list');
+const BaseSQL = require('./lib/sql');
+const errors = utils.errors;
 
-exports.schema = {models:{}};
+exports.schema = {models: {}};
 exports.Schema = Schema;
 exports.AbstractClass = abc.AbstractClass;
 exports.Validatable = vld.Validatable;
-exports.__defineGetter__('BaseSQL', function () {
-    return require('./lib/sql');
+exports.BaseSQL = BaseSQL;
+exports.Query = Query;
+exports.List = List;
+// Export error classes, as a namespace and each one by itself
+exports.errors = errors;
+exports.errorCodes = utils.errorCodes;
+Object.keys(errors).forEach(function (name) {
+    exports[name] = errors[name];
 });
 
 exports.init = function (trinte) {
@@ -23,12 +32,8 @@ exports.init = function (trinte) {
     }
 };
 
-exports.model = function (name){
+exports.model = function (name) {
     return this.schema.models[name.toLowerCase()];
 };
 
-exports.version = pkg.version;
-
-exports.__defineGetter__('test', function () {
-    return require('./tmp/tests/common_test');
-});
+exports.version = require('./package.json').version;

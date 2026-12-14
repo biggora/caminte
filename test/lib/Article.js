@@ -12,6 +12,9 @@
  *  @return {Object}
  **/
 module.exports = function (schema) {
+    // a Cassandra record is keyed by a time UUID, so a column that holds the
+    // id of another record is a text there
+    var refType = process.env.CAMINTE_DRIVER === 'cassandra' ? String : schema.Number;
     var Article = schema.define('article', {
         active: {type: schema.Number, limit: 1, default: 0, index: true},
         mainpage: {type: schema.Number, limit: 1, index: true},
@@ -33,8 +36,8 @@ module.exports = function (schema) {
         price: {type: schema.Float},
         create_ts: {type: schema.Date, default: Date.now},
         modify_ts: {type: schema.Date},
-        create_id: {type: schema.Number, limit: 21, index: true},
-        modify_id: {type: schema.Number, limit: 21, index: true},
+        create_id: {type: refType, limit: 21, index: true},
+        modify_id: {type: refType, limit: 21, index: true},
         meta_keys: {type: schema.Json},
         meta_desc: {type: schema.String, limit: 155}
     }, {});

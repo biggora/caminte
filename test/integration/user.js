@@ -1,5 +1,5 @@
 /**
- *  Category Unit Test
+ *  User Unit Test
  *  Created by caminte-cli script
  **/
 /*global
@@ -14,18 +14,18 @@ var caminte = require('../../');
 var config = require('./../lib/database');
 var samples = require('./../lib/data');
 var dbConf = config[driver];
-var categoryModel = require('./../lib/Category');
+var userModel = require('./../lib/User');
 var Schema = caminte.Schema;
 dbConf.host = process.env.DB_HOST || dbConf.host || '';
 var schema = new Schema(dbConf.driver, dbConf);
-var Category = categoryModel(schema);
+var User = userModel(schema);
 
 /**
  * Simple tests for the Article model
  */
-describe(driver + ' - Category unit:', function () {
+describe(driver + ' - User unit:', function () {
     'use strict';
-    var category, id, newCategory = samples.categories[0];
+    var user, id, newUser = samples.users[0];
 
     before(function (done) {
         schema.autoupdate(function(){
@@ -39,15 +39,15 @@ describe(driver + ' - Category unit:', function () {
 
     describe('create', function () {
 
-        category = new Category(newCategory);
-        it('category should be object', function () {
-            category.should.be.type('object');
+        user = new User(newUser);
+        it('user should be object', function () {
+            user.should.be.type('object');
         });
 
         it('must be valid', function (done) {
-            category.isValid(function (valid) {
+            user.isValid(function (valid) {
                 valid.should.be.true;
-                if (!valid) console.log(category.errors);
+                if (!valid) {console.log(user.errors);}
                 done();
             });
         });
@@ -57,16 +57,16 @@ describe(driver + ' - Category unit:', function () {
     describe('save', function () {
 
         it('should be have #save', function () {
-            category.should.be.have.property('save');
-            category.save.should.be.type('function');
+            user.should.be.have.property('save');
+            user.save.should.be.type('function');
         });
 
         it('must be saved', function (done) {
-            category.save(function (err) {
+            user.save(function (err) {
                 should.not.exist(err);
-                category.should.be.have.property('id');
-                category.id.should.not.eql(null);
-                id = category.id;
+                user.should.be.have.property('id');
+                user.id.should.not.eql(null);
+                id = user.id;
                 done();
             });
         });
@@ -76,15 +76,16 @@ describe(driver + ' - Category unit:', function () {
     describe('updateAttributes', function () {
 
         it('should be have #updateAttributes', function () {
-            category.should.be.have.property('updateAttributes');
-            category.updateAttributes.should.be.type('function');
+            user.should.be.have.property('updateAttributes');
+            user.updateAttributes.should.be.type('function');
         });
 
         it('must be updated', function (done) {
-            category.updateAttributes({
-                title: 'test 2'
+            user.updateAttributes({
+                screen_name: 'bigboss'
             }, function (err) {
                 should.not.exist(err);
+
                 done();
             });
         });
@@ -94,12 +95,12 @@ describe(driver + ' - Category unit:', function () {
     describe('destroy', function () {
 
         it('should be have #destroy', function () {
-            category.should.be.have.property('destroy');
-            category.destroy.should.be.type('function');
+            user.should.be.have.property('destroy');
+            user.destroy.should.be.type('function');
         });
 
         it('must be destroyed', function (done) {
-            category.destroy(function (err) {
+            user.destroy(function (err) {
                 should.not.exist(err);
                 done();
             });

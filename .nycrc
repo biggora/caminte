@@ -1,0 +1,32 @@
+{
+  "include": [
+    "lib/**/*.js",
+    "index.js"
+  ],
+  "exclude": [
+    "test/**",
+    "node_modules/**",
+    "lib/adapters/**",
+    "lib/solr.js"
+  ],
+  "reporter": [
+    "text",
+    "text-summary",
+    "html",
+    "lcov"
+  ],
+  "report-dir": "coverage",
+  "all": true,
+  "check-coverage": true,
+  "per-file": false,
+  "branches": 65,
+  "lines": 80,
+  "functions": 80,
+  "statements": 80,
+  "watermarks": {
+    "lines": [50, 80],
+    "functions": [50, 80],
+    "branches": [40, 70],
+    "statements": [50, 80]
+  }
+}

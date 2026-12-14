@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and types
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check the types
+        run: npm run check:types
+
+  test:
+    name: Test (Node.js ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    needs: lint
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20.x, 22.x, 24.x]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # the unit and the security suites, and the SQLite suite: no server needed
+      - name: Run the tests with coverage
+        run: npm run test:cov
+
+      - name: Run the SQLite suite
+        run: npm run test:sqlite
+
+      - name: Upload coverage to Codecov
+        if: matrix.node-version == '20.x'
+        uses: codecov/codecov-action@v5
+        with:
+          files: ./coverage/lcov.info
+          flags: unittests
+          fail_ci_if_error: false
+
+  integration:
+    name: Integration (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    needs: lint
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mysql
+            services: mysql
+            drivers: mysql
+          - name: mariadb
+            services: mariadb
+            drivers: mariadb
+          - name: postgres
+            services: postgres
+            drivers: postgres
+          - name: mongo
+            services: mongo
+            drivers: mongo mongoose
+          - name: redis
+            services: redis
+            drivers: redis
+          - name: neo4j
+            services: neo4j
+            drivers: neo4j
+          - name: arangodb
+            services: arangodb
+            drivers: arango
+          - name: couchdb
+            services: couchdb
+            drivers: couchdb
+          - name: rethinkdb
+            services: rethinkdb
+            drivers: rethinkdb
+          - name: cassandra
+            services: cassandra
+            drivers: cassandra
+          - name: firebird
+            services: firebird
+            drivers: firebird
+          # a freshly started couchbase has no administrator and no bucket
+          - name: couchbase
+            services: couchbase
+            drivers: couchbase
+            init: bash docker/couchbase-init.sh
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # the servers of this leg, on the ports docker-compose.yml maps for a
+      # run from outside (CAMINTE_DOCKER=1)
+      - name: Start the databases
+        run: docker compose up -d --wait ${{ matrix.services }}
+
+      # only the legs whose matrix entry names a command
+      - name: Prepare the database
+        if: matrix.init != ''
+        run: ${{ matrix.init }}
+
+      - name: Run the suites
+        run: |
+          for driver in ${{ matrix.drivers }}; do
+            echo "::group::caminte: $driver"
+            CAMINTE_DOCKER=1 CAMINTE_DRIVER="$driver" \
+              node node_modules/mocha/bin/mocha.js --timeout 30000 -r should -R dot --exit
+            echo "::endgroup::"
+          done
+
+      - name: Stop the databases
+        if: always()
+        run: docker compose down -v --remove-orphans
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # caminte has no runtime dependency; what is audited is the toolchain
+      - name: Audit the runtime dependencies
+        run: npm audit --omit=dev --audit-level=high

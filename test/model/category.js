@@ -25,9 +25,11 @@ describe(driver + ' - Category model:', function () {
     var id, newCategory = samples.categories[0];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        setTimeout(function() {
+            schema.autoupdate(function(){
+                return done && done();
+            });
+        }, 500);
     });
 
     after(function (done) {

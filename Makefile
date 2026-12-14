@@ -1,57 +1,50 @@
-ISTANBUL = `which istanbul`
-MOCHA = `which _mocha`
-MOCHA_REPORTER = spec
-MOCHA_RUN = $(MOCHA) -r should -R $(MOCHA_REPORTER)
-MOCHA_WATCH = $(MOCHA) -r should -R $(MOCHA_REPORTER) -w
-MOCHA_COV = $(ISTANBUL) cover $(MOCHA) -- -r should -u exports -R spec
-JSHINT = $(which jshint)
+# The commands of the package for `make <target>`; `npm run <script>` is the
+# same. The integration suites need the servers of docker-compose.yml:
+#   docker compose up -d --wait
+MOCHA = npx mocha
+NYC = npx nyc
+REPORTER = spec
+# the integration suites wait for servers, the unit ones do not
+TIMEOUT = 15000
 
 check:
-	@jshint ./lib
+	@npx eslint index.js lib test
 
-test-units:
-	@NODE_ENV=test $(MOCHA) test/units -r should -R $(MOCHA_REPORTER) --exit
+types:
+	@npx tsc --noEmit --project tsconfig.json
 
-test-models:
-	@NODE_ENV=test $(MOCHA) test/models -r should -R $(MOCHA_REPORTER) --exit
+test-unit:
+	@$(MOCHA) test/unit test/security --exit --timeout 5000 -r should -R $(REPORTER)
+
+test-unit-cov:
+	@$(NYC) $(MOCHA) test/unit test/security --exit --timeout 5000 -r should -R dot
+
+test-cov-check:
+	@$(NYC) check-coverage
 
 test-watch:
-	@NODE_ENV=test $(MOCHA_WATCH)
+	@$(MOCHA) test/unit -r should -R $(REPORTER) -w
 
-test-cov: clear
-	@NODE_ENV=test $(MOCHA_COV)
+# the integration suite of one driver: `make test-mysql`, `make test-arango`.
+# couchbase needs one step more after `docker compose up`:
+#   npm run docker:couchbase:init
+test-%:
+	@CAMINTE_DOCKER=1 CAMINTE_DRIVER=$* $(MOCHA) --timeout $(TIMEOUT) -r should -R $(REPORTER) --exit
 
-test-mysql:
-	@CAMINTE_DRIVER=mysql $(MOCHA) --timeout 3000 -r should -R $(MOCHA_REPORTER) --exit
+test: test-unit
 
-test-sqlite:
-	@CAMINTE_DRIVER=sqlite $(MOCHA) --timeout 3000 -r should -R $(MOCHA_REPORTER) --exit
+test-sql: test-sqlite test-mysql test-mariadb test-postgres
 
-test-postgres:
-	@CAMINTE_DRIVER=postgres $(MOCHA) --timeout 3000 -r should -R $(MOCHA_REPORTER) --exit
+test-nosql: test-mongo test-mongoose test-redis test-neo4j test-arango test-couchdb \
+	test-rethinkdb test-cassandra test-firebird
 
-test-redis:
-	@CAMINTE_DRIVER=redis $(MOCHA) --timeout 3000 -r should -R $(MOCHA_REPORTER) --exit
+test-all: test-sql test-nosql
 
-test-mongo:
-	@CAMINTE_DRIVER=mongo $(MOCHA) --timeout 3000 -r should -R $(MOCHA_REPORTER) --exit
-
-test-tingo:
-	@CAMINTE_DRIVER=tingo $(MOCHA) --timeout 5000 -r should -R $(MOCHA_REPORTER) --exit
-
-test-rethinkdb:
-	@CAMINTE_DRIVER=rethinkdb $(MOCHA) --timeout 5000 -r should -R $(MOCHA_REPORTER) --exit
-
-test-arango:
-	@CAMINTE_DRIVER=arango $(MOCHA) --timeout 5000 -r should -R $(MOCHA_REPORTER) --exit
-
-test-neo4j:
-	@CAMINTE_DRIVER=neo4j $(MOCHA) --timeout 5000 -r should -R $(MOCHA_REPORTER) --exit
-
-test: test-sqlite test-mysql test-mongo test-redis
+audit:
+	@npm audit --omit=dev --audit-level=high
 
 clear:
-	@rm -rf coverage
+	@node -e "for (const dir of ['coverage', 'coverage-integration', 'dist']) require('fs').rmSync(dir, { recursive: true, force: true })"
 
-.PHONY: test
-.PHONY: doc
+.PHONY: check types test test-unit test-unit-cov test-cov-check test-watch \
+	test-sql test-nosql test-all audit clear

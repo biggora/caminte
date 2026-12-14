@@ -1,0 +1,5 @@
+timeout: 5000
+exit: true
+reporter: spec
+require:
+  - should

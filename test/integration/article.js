@@ -57,7 +57,7 @@ describe(driver + ' - Article unit:', function () {
         it('unit must be valid', function (done) {
             article.isValid(function (valid) {
                 valid.should.be.true;
-                if (!valid) console.log(article.errors);
+                if (!valid) {console.log(article.errors);}
                 done();
             });
         });
