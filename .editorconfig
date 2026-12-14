@@ -6,11 +6,10 @@ root = true
 
 [*]
 
-# Change these settings to your own preference
+# the layout of .prettierrc
 indent_style = space
-indent_size = 4
+indent_size = 2
 
-# We recommend you to keep these unchanged
 end_of_line = lf
 charset = utf-8
 trim_trailing_whitespace = true
@@ -19,6 +18,5 @@ insert_final_newline = true
 [*.md]
 trim_trailing_whitespace = false
 
-# Tab indentation (no size specified)
 [Makefile]
 indent_style = tab

@@ -1,0 +1,209 @@
+# The servers the integration suites run against:
+#   docker compose up -d --wait            every server
+#   docker compose up -d --wait mysql      the servers of one suite
+#   CAMINTE_DOCKER=1 CAMINTE_DRIVER=mysql npm test
+#
+# The servers answer on the ports of test/lib/database.js; a port another
+# server of the machine already uses is changed with the variable named
+# there: `POSTGRES_PORT=15433 docker compose up -d --wait`
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: caminte-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: test
+      MYSQL_USER: test
+      MYSQL_PASSWORD: test
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "test", "-ptest"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      - /var/lib/mysql
+
+  mariadb:
+    image: mariadb:11
+    container_name: caminte-mariadb
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: test
+      MARIADB_USER: test
+      MARIADB_PASSWORD: test
+    ports:
+      - "${MARIADB_PORT:-3308}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      - /var/lib/mysql
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: caminte-postgres
+    environment:
+      POSTGRES_DB: test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    container_name: caminte-mongo
+    ports:
+      - "${MONGO_PORT:-27018}:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      - /data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: caminte-redis
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rethinkdb:
+    image: rethinkdb:2.4
+    container_name: caminte-rethinkdb
+    ports:
+      - "${RETHINKDB_PORT:-28016}:28015"
+      - "${RETHINKDB_HTTP_PORT:-8081}:8080"
+    healthcheck:
+      # the port the driver talks to
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/28015"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  arangodb:
+    image: arangodb:3.11
+    container_name: caminte-arangodb
+    environment:
+      ARANGO_NO_AUTH: 1
+    ports:
+      - "${ARANGO_PORT:-8530}:8529"
+    healthcheck:
+      # 127.0.0.1, not localhost: the server listens on IPv4 only
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8529/_api/version"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5
+    container_name: caminte-neo4j
+    environment:
+      NEO4J_AUTH: none
+    ports:
+      - "${NEO4J_PORT:-7688}:7687"
+      - "${NEO4J_HTTP_PORT:-7475}:7474"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7474/"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  cassandra:
+    image: cassandra:4.1
+    container_name: caminte-cassandra
+    ports:
+      - "${CASSANDRA_PORT:-9043}:9042"
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe cluster'"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    tmpfs:
+      - /var/lib/cassandra
+
+  couchdb:
+    image: couchdb:3
+    container_name: caminte-couchdb
+    environment:
+      COUCHDB_USER: test
+      COUCHDB_PASSWORD: test
+    ports:
+      - "${COUCHDB_PORT:-5985}:5984"
+    # one shard and one replica; see `configs` at the end of the file
+    configs:
+      - source: couchdb_single_node
+        target: /opt/couchdb/etc/local.d/single-node.ini
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:5984/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  firebird:
+    image: jacobalberty/firebird:v2.5.9-ss
+    container_name: caminte-firebird
+    environment:
+      ISC_PASSWORD: masterkey
+      FIREBIRD_DATABASE: test.fdb
+      FIREBIRD_USER: test
+      FIREBIRD_PASSWORD: test
+    ports:
+      - "${FIREBIRD_PORT:-3051}:3050"
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/local/firebird/bin/isql -user sysdba -password masterkey localhost:test.fdb -i /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 15s
+    tmpfs:
+      - /tmp
+
+  # a freshly started server has no administrator and no bucket:
+  # `npm run docker:couchbase:init` prepares it for the integration suite
+  couchbase:
+    image: couchbase:community-7.6.1
+    container_name: caminte-couchbase
+    ports:
+      - "${COUCHBASE_PORT:-8091}:8091"
+      - "8093:8093"
+      - "11210:11210"
+    healthcheck:
+      # the server answers 401 once the administrator is set: it is up all the same
+      test: ["CMD-SHELL", "status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8091/pools); [ \"$$status\" = 200 ] || [ \"$$status\" = 401 ]"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    tmpfs:
+      - /opt/couchbase/var
+
+# The test server runs on one node, so one shard and one replica are the
+# right settings. With the defaults of the image (8 shards, 3 replicas, all
+# of them on that one node) the first index builds take minutes and the
+# integration suite runs into its timeouts on a freshly started server.
+configs:
+  couchdb_single_node:
+    content: |
+      [cluster]
+      q = 1
+      n = 1

@@ -1,13 +1,24 @@
-[![Build Status](https://travis-ci.org/biggora/caminte.png?branch=master)](https://travis-ci.org/biggora/caminte)
-[![Dependency Status](https://gemnasium.com/biggora/caminte.png)](https://gemnasium.com/biggora/caminte)
-[![NPM version](https://badge.fury.io/js/caminte.png)](http://badge.fury.io/js/caminte)
+[![CI](https://github.com/biggora/caminte/actions/workflows/ci.yml/badge.svg)](https://github.com/biggora/caminte/actions/workflows/ci.yml)
+[![NPM version](https://badge.fury.io/js/caminte.svg)](http://badge.fury.io/js/caminte)
 ## About CaminteJS
 
 CaminteJS is cross-db ORM for nodejs, providing common interface to access
 most popular database formats.
 
 #### CaminteJS adapters:
-    mysql, sqlite3, riak, postgres, couchdb, mongodb, redis, neo4j, firebird, rethinkdb, tingodb
+    memory, redis, sqlite3, mysql (and mariadb), postgres, firebird, mongodb, mongoose, tingodb,
+    couchdb (nano), neo4j, arangodb, cassandra, couchbase, rethinkdb, riak
+
+### Documentation
+
+- **[Changelog](./CHANGELOG.md)** - What changed, and what an upgrade has to take into account
+- **[Security Best Practices](./SECURITY.md)** - Security guidelines and best practices
+- **[Migration Guide](./MIGRATION.md)** - Upgrading between versions
+- **[Adapter Guide](./docs/adapters.md)** - Connecting to each database, and what is specific to it
+- **[Configuration Reference](./docs/configuration.md)** - Schema, model, validation and query options
+- **[Async/Await Examples](./docs/async-await-examples.md)** - The promise based API
+- **[Error Handling Guide](./docs/ERROR-HANDLING.md)** - Error handling patterns and custom error classes
+- **[Troubleshooting Guide](./TROUBLESHOOTING.md)** - Common issues and solutions
 
 <table>
     <tr>
@@ -32,10 +43,14 @@ most popular database formats.
 
 ## Installation
 
-First install [node.js](http://nodejs.org/). Then:
+First install [node.js](http://nodejs.org/), version 18 or newer. Then:
 
     $ npm install caminte --save
 
+CaminteJS has no runtime dependency of its own: install the driver of your
+database in your project as well, for example
+
+    $ npm install redis --save
 
 ## Overview
 
@@ -78,6 +93,10 @@ Create model:
     # with tests  
     $ caminte -t -m User active:int name email password note:text created:date
     
+Create Tables:
+
+    After created models, you can enable env `AUTOUPDATE` to true, when app initialize, this try create tables structures on database.
+    
 Create model and routes:
 
     $ caminte -c Post published:bool title content:text created:date
@@ -113,7 +132,7 @@ var User = schema.define('User', {
     name:       { type: schema.String,  limit: 255 },
     bio:        { type: schema.Text },
     email:      { type: schema.String,  limit: 155, unique: true },
-    approved:   { type: schema.Boolean, default: false, index: true }
+    approved:   { type: schema.Boolean, default: false, index: true },
     joinedAt:   { type: schema.Date,    default: Date.now },
     age:        { type: schema.Number },
     gender:     { type: schema.String,  limit: 10 }
@@ -157,7 +176,7 @@ user.isValid(function (valid) {
         return console.log(user.errors);
     }
     user.save(function(err){
-        if (!err) {
+        if (err) {
             return console.log(err);
         }
         console.log('User created');
@@ -183,7 +202,9 @@ user.posts.create(cb)
 // find instance by id
 User.findById(1, cb)
 // count instances
-User.count([conditions, ]cb)
+User.count(cb)
+// with a condition, given as it is or inside a where
+User.count({ active: true }, cb)
 // destroy instance
 user.destroy(cb);
 // destroy all instances
@@ -193,6 +214,55 @@ User.destroyAll(cb);
 schema.models.User;
 schema.models.Post;
 ```
+
+A `where` combines its keys with AND. `or` is a list of conditions of which
+at least one has to hold, and an empty `or` matches nothing:
+
+```javascript
+Post.all({where: {or: [{published: true}, {userId: user.id}]}}, cb);
+Post.count({published: true}, cb);   // a condition can be given as it is
+```
+
+`or` is supported by every adapter except redis, rethinkdb and riak.
+
+## Running tests
+
+`npm test` runs the unit and security suites and needs no database. Working
+on the repository (lint, coverage, type check) needs Node.js 20.19 or newer.
+
+The integration suites need the servers of `docker-compose.yml`:
+
+    $ npm run docker:up            # docker compose up -d --wait
+    $ npm run docker:test:mysql    # one suite per driver
+    $ npm run docker:down
+
+There are `docker:test:<driver>` scripts for mysql, mariadb, postgres, mongo,
+mongoose, redis, neo4j, arango, couchdb, cassandra, firebird, rethinkdb and
+couchbase; `npm run test:sqlite` needs no server. Couchbase is the only
+server that needs one step more after `docker:up`, because a freshly started
+one has neither an administrator nor a bucket:
+
+    $ npm run docker:couchbase:init
+
+`docker compose up --wait` returns as soon as a server passed its
+healthcheck once, and some of them are still starting then: the Firebird,
+MySQL and MariaDB images start their server twice, Couchbase brings its
+query and index services up after the bucket. A suite that runs right
+after `docker:up` can lose a connection because of it, so wait for the
+servers to answer real requests first:
+
+    $ node docker/wait-ready.js mysql firebird couchdb couchbase
+
+The workflow does this before every integration suite. The script takes the
+names of the servers to wait for and exits with an error when one of them
+does not answer within two minutes.
+
+The servers do not listen on their default ports, so that they do not get in
+the way of the ones installed on the machine: MySQL 3307, MariaDB 3308,
+PostgreSQL 5433, MongoDB 27018, Redis 6380, RethinkDB 28016, ArangoDB 8530,
+Neo4j 7688, Cassandra 9043, CouchDB 5985, Firebird 3051, Couchbase 8091.
+Every port can be moved with an environment variable of the same name, for
+example `POSTGRES_PORT=15433 docker compose up -d --wait`.
 
 ## Package structure
 

@@ -5,3 +5,6 @@
 /db/
 /tmp/
 /coverage/
+/coverage-integration/
+/.nyc_output/
+/dist/

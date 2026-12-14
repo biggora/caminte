@@ -1,0 +1,35 @@
+version: 2
+updates:
+  # the dependencies of this package
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'npm'
+    ignore:
+      # nano 11 has no callback API, which the CouchDB adapter is written
+      # with, and it needs Node.js 22
+      - dependency-name: 'nano'
+        update-types: ['version-update:semver-major']
+    groups:
+      # one pull request for the minor and patch updates of the toolchain
+      toolchain:
+        dependency-type: 'development'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  # the workflow actions
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 3
+    labels:
+      - 'dependencies'
+      - 'github-actions'

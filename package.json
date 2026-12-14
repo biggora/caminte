@@ -1,7 +1,7 @@
 {
     "name": "caminte",
     "description": "ORM for every database: redis, mysql, neo4j, mongodb, rethinkdb, postgres, sqlite, tingodb",
-    "version": "0.3.6",
+    "version": "0.4.1",
     "author": {
         "name": "Aleksej Gordejev",
         "email": "aleksej@gordejev.lv",
@@ -84,52 +84,104 @@
         "arangodb",
         "promise"
     ],
-    "directories": {
-        "lib": "lib",
-        "media": "media",
-        "support": "support",
-        "test": "test"
-    },
+    "files": [
+        "index.js",
+        "lib/",
+        "types/index.d.ts",
+        "CHANGELOG.md",
+        "MIGRATION.md",
+        "SECURITY.md"
+    ],
     "repository": {
         "type": "git",
-        "url": "git://github.com/biggora/caminte.git"
+        "url": "git+https://github.com/biggora/caminte.git"
+    },
+    "bugs": {
+        "url": "https://github.com/biggora/caminte/issues"
     },
     "main": "index.js",
+    "types": "types/index.d.ts",
     "scripts": {
-        "test": "make test"
+        "test": "mocha test/unit test/security --exit --timeout 5000 -r should -R spec",
+        "test:unit": "mocha test/unit --exit --timeout 5000 -r should -R spec",
+        "test:security": "mocha test/security --exit --timeout 5000 -r should -R spec",
+        "test:cov": "nyc mocha test/unit test/security --exit --timeout 5000 -r should -R spec",
+        "test:cov:check": "nyc check-coverage",
+        "test:cov:integration": "nyc --nycrc-path .nycrc.integration.json mocha --exit --timeout 10000 -r should -R dot",
+        "test:mysql": "cross-env CAMINTE_DRIVER=mysql mocha --timeout 3000 -r should -R spec --exit",
+        "test:sqlite": "cross-env CAMINTE_DRIVER=sqlite mocha --timeout 3000 -r should -R spec --exit",
+        "test:postgres": "cross-env CAMINTE_DRIVER=postgres mocha --timeout 3000 -r should -R spec --exit",
+        "test:redis": "cross-env CAMINTE_DRIVER=redis mocha --timeout 3000 -r should -R spec --exit",
+        "test:mongo": "cross-env CAMINTE_DRIVER=mongo mocha --timeout 3000 -r should -R spec --exit",
+        "docker:up": "docker compose up -d --wait",
+        "docker:down": "docker compose down -v",
+        "docker:couchbase:init": "bash docker/couchbase-init.sh",
+        "docker:test:mysql": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=mysql mocha --timeout 10000 -r should -R spec --exit",
+        "docker:test:postgres": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=postgres mocha --timeout 10000 -r should -R spec --exit",
+        "docker:test:mongo": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=mongo mocha --timeout 10000 -r should -R spec --exit",
+        "docker:test:redis": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=redis mocha --timeout 10000 -r should -R spec --exit",
+        "docker:test:mariadb": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=mariadb mocha --timeout 10000 -r should -R spec --exit",
+        "docker:test:rethinkdb": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=rethinkdb mocha --timeout 15000 -r should -R spec --exit",
+        "docker:test:arango": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=arango mocha --timeout 15000 -r should -R spec --exit",
+        "docker:test:neo4j": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=neo4j mocha --timeout 15000 -r should -R spec --exit",
+        "docker:test:cassandra": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=cassandra mocha --timeout 30000 -r should -R spec --exit",
+        "docker:test:couchdb": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=couchdb mocha --timeout 15000 -r should -R spec --exit",
+        "docker:test:mongoose": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=mongoose mocha --timeout 15000 -r should -R spec --exit",
+        "docker:test:firebird": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=firebird mocha --timeout 15000 -r should -R spec --exit",
+        "docker:test:couchbase": "cross-env CAMINTE_DOCKER=1 CAMINTE_DRIVER=couchbase mocha --timeout 30000 -r should -R spec --exit",
+        "docker:test": "npm run docker:test:mysql && npm run docker:test:postgres && npm run docker:test:mongo && npm run docker:test:mariadb",
+        "audit:security": "npm audit --omit=dev --audit-level=high",
+        "build:types": "tsc --project tsconfig.build.json",
+        "check:types": "tsc --noEmit --project tsconfig.json",
+        "clean": "node -e \"for (const dir of ['coverage', 'coverage-integration', 'dist']) require('fs').rmSync(dir, { recursive: true, force: true })\"",
+        "lint": "eslint index.js lib test",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "prepare": "husky || exit 0",
+        "test:bench": "mocha test/benchmark --exit --timeout 30000 -r should -R spec"
     },
     "engines": {
-        "node": ">=0.10",
-        "npm": ">=1.0"
+        "node": ">=18.0.0"
     },
-    "dependencies": {
-        "bluebird": "^3.4.6",
-        "uuid": "^3.0.1"
-    },
+    "dependencies": {},
     "devDependencies": {
-        "arangojs": "4.2.0 - 4.4.0",
-        "async": "latest",
-        "cassandra-driver": ">=2.1.0",
-        "coffee-script": "*",
-        "semicov": "latest",
-        "should": "latest",
-        "generic-pool": "latest",
-        "cradle": ">= 0.6.0",
-        "felix-couchdb": ">= 1.0.0",
-        "istanbul": "latest",
-        "jshint": "2.x",
-        "mocha": "latest",
-        "moment": "latest",
-        "mongodb": ">= 2.0.0",
-        "mongoose": ">= 3.0.0",
-        "mysql": ">= 2.0.0",
-        "node-neo4j": "^2.0.3",
-        "pg": ">= 4.0.0",
-        "redis": ">= 0.12.0",
-        "rethinkdb": ">= 1.16",
-        "riak-js": ">= 1.0.0",
-        "sqlite3": "^3.1.1",
-        "underscore": "latest"
+        "@eslint/js": "^10.0.1",
+        "@types/node": "^26.6.12",
+        "arangojs": "^10.7.0",
+        "async": "^3.2.5",
+        "cassandra-driver": "^4.10.0",
+        "couchbase": "^4.8.0",
+        "cross-env": "^10.1.0",
+        "eslint": "^10.17.0",
+        "generic-pool": "^3.9.0",
+        "globals": "^17.15.0",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.7.0",
+        "mocha": "^12.0.3",
+        "moment": "^2.31.0",
+        "mongodb": "^7.10.0",
+        "mongoose": "^9.13.4",
+        "mysql2": "^3.26.6",
+        "nano": "^10.1.4",
+        "neo4j-driver": "^6.3.2",
+        "node-firebird": "2.27.1",
+        "nyc": "^18.0.0",
+        "pg": "^8.23.1",
+        "prettier": "^3.10.2",
+        "redis": "^6.4.0",
+        "rethinkdb": "^2.4.0",
+        "should": "^13.2.1",
+        "sqlite3": "^6.0.1",
+        "ts-node": "^10.9.2",
+        "typescript": "^7.0.2"
     },
-    "optionalDependencies": {}
+    "overrides": {
+        "glob": "^15.0.5",
+        "minimatch": "^11.0.13",
+        "node-gyp": "^13.2.0",
+        "tar": "^8.0.2"
+    },
+    "lint-staged": {
+        "*.js": "eslint --fix"
+    }
 }

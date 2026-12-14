@@ -9,6 +9,12 @@
  **/
 // var travis = process.env.TRAVIS;
 var gitlab = process.env.GITLAB_CI;
+var docker = process.env.CAMINTE_DOCKER;
+
+function dbHost(serviceName) {
+    if (gitlab) {return serviceName;}
+    return process.env.DB_HOST || '127.0.0.1';
+}
 
 module.exports.memory = {
     driver     : ':memory:'
@@ -21,8 +27,8 @@ module.exports.sqlite = {
 
 module.exports.mysql = {
     driver     : 'mysql',
-    host       : gitlab ? 'mysql' : '127.0.0.1',
-    port       : '3306',
+    host       : dbHost('mysql'),
+    port       : process.env.MYSQL_PORT || (docker ? '3307' : '3306'),
     username   : 'test',
     password   : 'test',
     database   : 'test',
@@ -31,8 +37,8 @@ module.exports.mysql = {
 
 module.exports.mariadb = {
     driver     : 'mysql',
-    host       : gitlab ? 'mariadb' : '127.0.0.1',
-    port       : '3306',
+    host       : dbHost('mariadb'),
+    port       : process.env.MARIADB_PORT || (docker ? '3308' : '3306'),
     username   : 'test',
     password   : 'test',
     database   : 'test',
@@ -41,8 +47,8 @@ module.exports.mariadb = {
 
 module.exports.postgres = {
     driver     : 'postgres',
-    host       : gitlab ? 'postgres' : '192.168.99.100',
-    port       : '5432',
+    host       : dbHost('postgres'),
+    port       : process.env.POSTGRES_PORT || (docker ? '5433' : '5432'),
     username   : 'test',
     password   : 'test',
     database   : 'test'
@@ -50,17 +56,17 @@ module.exports.postgres = {
 
 module.exports.firebird = {
     driver     : 'firebird',
-    host       : gitlab ? 'firebird' : '127.0.0.1',
-    port       : '3050',
-    username   : 'test',
-    password   : 'test',
-    database   : 'test.fdb'
+    host       : dbHost('firebird'),
+    port       : process.env.FIREBIRD_PORT || (docker ? '3051' : '3050'),
+    username   : 'sysdba',
+    password   : 'masterkey',
+    database   : docker ? '/firebird/data/test.fdb' : 'test.fdb'
 };
 
 module.exports.redis = {
     driver     : 'redis',
-    host       : gitlab ? 'redis' : '127.0.0.1',
-    port       : '6379',
+    host       : dbHost('redis'),
+    port       : process.env.REDIS_PORT || (docker ? '6380' : '6379'),
 //    username   : 'test',
 //    password   : 'test',
     database   : 'test'
@@ -68,8 +74,8 @@ module.exports.redis = {
 
 module.exports.mongo = {
     driver     : 'mongo',
-    host       : gitlab ? 'mongo' : '127.0.0.1',
-    port       : '27017',
+    host       : dbHost('mongo'),
+    port       : process.env.MONGO_PORT || (docker ? '27018' : '27017'),
     database   : 'test'
 };
 
@@ -80,21 +86,53 @@ module.exports.tingo = {
 
 module.exports.rethinkdb = {
     driver     : 'rethinkdb',
-    host       : gitlab ? 'rethinkdb' : '127.0.0.1',
-    port       : '28015',
+    host       : dbHost('rethinkdb'),
+    port       : process.env.RETHINKDB_PORT || (docker ? '28016' : '28015'),
     database   : 'test'
 };
 
 module.exports.neo4j = {
     driver     : 'neo4j',
-    host       : gitlab ? 'neo4j' : '127.0.0.1',
-    port       : '7474',
-    database   : 'test'
+    host       : dbHost('neo4j'),
+    port       : process.env.NEO4J_PORT || (docker ? '7688' : '7687'),
+    database   : 'neo4j'
 };
 
 module.exports.arango = {
     driver     : 'arango',
-    host       : gitlab ? 'arangodb' : '127.0.0.1',
-    port       : '8529',
+    host       : dbHost('arangodb'),
+    port       : process.env.ARANGO_PORT || (docker ? '8530' : '8529'),
+    database   : 'test'
+};
+
+module.exports.cassandra = {
+    driver     : 'cassandra',
+    host       : dbHost('cassandra'),
+    port       : process.env.CASSANDRA_PORT || (docker ? '9043' : '9042'),
+    database   : 'test'
+};
+
+module.exports.couchdb = {
+    driver     : 'nano',
+    host       : dbHost('couchdb'),
+    port       : process.env.COUCHDB_PORT || (docker ? '5985' : '5984'),
+    username   : 'test',
+    password   : 'test',
+    database   : 'test'
+};
+
+module.exports.couchbase = {
+    driver     : 'couchbase',
+    host       : dbHost('couchbase'),
+    port       : process.env.COUCHBASE_PORT || '8091',
+    username   : 'Administrator',
+    password   : 'password',
+    database   : 'test'
+};
+
+module.exports.mongoose = {
+    driver     : 'mongoose',
+    host       : dbHost('mongo'),
+    port       : process.env.MONGO_PORT || (docker ? '27018' : '27017'),
     database   : 'test'
 };

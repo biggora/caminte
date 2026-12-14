@@ -28,9 +28,7 @@ describe(driver + ' - Category unit:', function () {
     var category, id, newCategory = samples.categories[0];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        schema.autoupdate(done);
     });
 
     after(function (done) {
@@ -47,7 +45,7 @@ describe(driver + ' - Category unit:', function () {
         it('must be valid', function (done) {
             category.isValid(function (valid) {
                 valid.should.be.true;
-                if (!valid) console.log(category.errors);
+                if (!valid) {console.log(category.errors);}
                 done();
             });
         });

@@ -25,7 +25,8 @@ describe(driver + ' - queries:', function () {
 
     before(function (done) {
         setTimeout(function(){
-            schema.autoupdate(function () {
+            schema.autoupdate(function (err) {
+                if (err) { return done(err); }
                 var cnt = newCategories.length;
                 if (!cnt) {
                     return done && done();
@@ -239,6 +240,81 @@ describe(driver + ' - queries:', function () {
             }, function (err, founds) {
                 should.not.exist(err);
                 founds.should.length(4);
+                done();
+            });
+        });
+
+        // the redis, rethinkdb and riak adapters select by index and have no
+        // counterpart of `or`
+        if (['redis', 'rethinkdb', 'riak'].indexOf(driver) === -1) {
+
+            it('#or - must hold the keys of a part together', function (done) {
+                Category.all({
+                    where: {
+                        or : [{category_id : 1, language : 'en'}, {category_id : 3}]
+                    }
+                }, function (err, founds) {
+                    should.not.exist(err);
+                    // the category 1 of en, and the category 3; the category 1
+                    // of lv does not meet both keys of its part
+                    founds.should.length(2);
+                    done();
+                });
+            });
+
+            it('#or - must match nothing for an empty list', function (done) {
+                Category.all({
+                    where: {
+                        or : []
+                    }
+                }, function (err, founds) {
+                    should.not.exist(err);
+                    founds.should.length(0);
+                    done();
+                });
+            });
+
+        }
+    });
+
+    describe('#count', function () {
+
+        it('counts every record without a condition', function (done) {
+            Category.count(function (err, count) {
+                should.not.exist(err);
+                count.should.equal(total);
+                done();
+            });
+        });
+
+        it('counts the records a condition given as it was written matches', function (done) {
+            Category.count({
+                category_id : 2
+            }, function (err, count) {
+                should.not.exist(err);
+                count.should.equal(3);
+                done();
+            });
+        });
+
+        it('counts the records a condition inside a where matches', function (done) {
+            Category.count({
+                where: {
+                    category_id : { gt : 2 }
+                }
+            }, function (err, count) {
+                should.not.exist(err);
+                count.should.equal(1);
+                done();
+            });
+        });
+
+        it('counts nothing for a condition nothing meets', function (done) {
+            Category.count({
+                category_id : { lt : 0 }
+            }, function (err, count) {
+                should.not.exist(err);
+                count.should.equal(0);
                 done();
             });
         });

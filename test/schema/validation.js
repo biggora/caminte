@@ -34,7 +34,8 @@ describe(driver + ' - schema validation:', function () {
         setTimeout(function(){
             user1 = new User(newUser1);
             user2 = new User(newUser2);
-            schema.autoupdate(function () {
+            schema.autoupdate(function (err) {
+                if (err) { return done(err); }
                 user1.save(done);
             });
         }, 500);

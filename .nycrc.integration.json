@@ -1,0 +1,20 @@
+{
+  "include": [
+    "lib/**/*.js",
+    "index.js"
+  ],
+  "exclude": [
+    "test/**",
+    "node_modules/**",
+    "lib/solr.js"
+  ],
+  "reporter": [
+    "text",
+    "text-summary",
+    "lcov"
+  ],
+  "report-dir": "coverage-integration",
+  "all": true,
+  "check-coverage": false,
+  "per-file": false
+}

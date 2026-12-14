@@ -28,9 +28,7 @@ describe(driver + ' - Article unit:', function () {
     var article, id, newArticle = samples.articles[0];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        schema.autoupdate(done);
     });
 
     after(function (done) {
@@ -57,7 +55,7 @@ describe(driver + ' - Article unit:', function () {
         it('unit must be valid', function (done) {
             article.isValid(function (valid) {
                 valid.should.be.true;
-                if (!valid) console.log(article.errors);
+                if (!valid) {console.log(article.errors);}
                 done();
             });
         });

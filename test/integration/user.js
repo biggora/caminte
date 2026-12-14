@@ -28,9 +28,7 @@ describe(driver + ' - User unit:', function () {
     var user, id, newUser = samples.users[0];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        schema.autoupdate(done);
     });
 
     after(function (done) {
@@ -47,7 +45,7 @@ describe(driver + ' - User unit:', function () {
         it('must be valid', function (done) {
             user.isValid(function (valid) {
                 valid.should.be.true;
-                if (!valid) console.log(user.errors);
+                if (!valid) {console.log(user.errors);}
                 done();
             });
         });

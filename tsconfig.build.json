@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": false,
+    "declaration": true,
+    "declarationDir": "./types",
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "emitDeclarationOnly": true
+  },
+  "include": [
+    "types/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test",
+    "tmp",
+    "**/*.spec.ts",
+    "**/*.test.ts"
+  ]
+}

@@ -25,9 +25,9 @@ describe(driver + ' - Article model:', function () {
     var id, newArticle = samples.articles[1];
 
     before(function (done) {
-        schema.autoupdate(function(){
-            return done && done();
-        });
+        setTimeout(function() {
+            schema.autoupdate(done);
+        }, 500);
     });
 
     after(function (done) {
