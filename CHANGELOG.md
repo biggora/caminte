@@ -57,6 +57,13 @@ Read this before upgrading: a query can give another answer than before.
 - **Couchbase**: field names are validated and quoted. The operators are
   `gt`, `gte`, `lt`, `lte`, `ne`, `neq`, `in`, `inq`, `nin`, `between`,
   `regex`, `like` and `nlike`; any other one is refused.
+- **A `Blob` property holds bytes on MySQL, MariaDB and PostgreSQL.** A
+  string given to it is stored as its bytes in UTF-8 and comes back as a
+  Buffer; it used to come back as the string. A BLOB column holds 65535
+  bytes at most, as a `TEXT` column does. On sqlite3 the value is kept as
+  it is given, as before: a string is stored as text and comes back as a
+  string, a Buffer as bytes, and a condition on the property finds a row
+  by a value of its own kind.
 
 ### Added
 
@@ -145,6 +152,21 @@ Read this before upgrading: a query can give another answer than before.
   them along, and the rebuilt table had no unique constraint until the
   next `autoupdate()`. The rebuilt table gets its indexes from
   `createTable` now.
+- A `schema.Blob` property is a binary column: `BLOB` on sqlite3, MySQL
+  and MariaDB, `bytea` on PostgreSQL. It was a text column (`TEXT`,
+  `VARCHAR(255)` and `varchar`), so MySQL refused a Buffer with
+  `Incorrect string value` and PostgreSQL with `Invalid value for column`.
+  A Buffer is stored as it is and comes back as a Buffer. A table that
+  caminte 0.4.1 made for the model has the text column still: the next
+  `schema.autoupdate()` changes it and keeps the rows. (The column of
+  sqlite3 is the change of #172.)
+- A value of a property of a type caminte defines (`schema.Blob`,
+  `schema.UUID`, `schema.TimeUUID`, `schema.Int`, `schema.Float`, ...) was
+  read as JSON: `'123'` became the number `123` and `'true'` the boolean,
+  and any other string printed a stack trace to the console. The value is
+  kept as it is given. A type of the application is read as JSON as
+  before; a value that is not JSON is kept as it is, and nothing is
+  printed.
 
 ### Removed
 
