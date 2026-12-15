@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The version in `package.json` was not raised with these changes; the number
-of the release is decided when it is published. Until then, the
-`caminte@0.4.1` on npm is the code of 2018.
+## [1.0.0] - 2026-12-15
+
+Major modernized release of CaminteJS (previous release on npm was `0.4.1` from 2018).
 
 ### Changed behaviour
 
@@ -306,5 +306,6 @@ repository says what it changed.
 
 ## [0.4.0] - 2017-07-25
 
-[Unreleased]: https://github.com/biggora/caminte/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/biggora/caminte/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/biggora/caminte/compare/v0.4.1...v1.0.0
 [0.4.1]: https://github.com/biggora/caminte/releases/tag/v0.4.1

@@ -4,7 +4,7 @@ This guide helps you migrate between versions of CaminteJS.
 
 ## Table of Contents
 
-- [Migrating to the current source](#migrating-to-the-current-source)
+- [Migrating from 0.4.1 to 1.0.0](#migrating-from-041-to-100)
 - [What autoupdate does to the tables of 0.4.1](#what-autoupdate-does-to-the-tables-of-041)
 - [Migrating from 0.2.x to 0.3.x](#migrating-from-02x-to-03x)
 - [Summary of the breaking changes](#summary-of-the-breaking-changes)
@@ -13,13 +13,11 @@ This guide helps you migrate between versions of CaminteJS.
 
 ---
 
-## Migrating to the current source
+## Migrating from 0.4.1 to 1.0.0
 
 ### Overview
 
-The source in this repository is not published yet: the `caminte@0.4.1` on
-npm is still the code of 2018 (its Redis adapter cannot be loaded with
-redis v4, its MongoDB adapter hangs with mongodb v7). What changed since:
+`caminte@1.0.0` is a major modernization over `caminte@0.4.1` (2018). What changed since:
 
 - **Native Promises**: no Bluebird dependency
 - **No dependency at runtime**: the database driver is installed by the application

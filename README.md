@@ -78,9 +78,8 @@ On the wiki:
 * [Your own database adapter](https://github.com/biggora/caminte/wiki/Your-own-database-adapter#adapter)
 * [Running tests](https://github.com/biggora/caminte/wiki/Running-tests)
 
-The wiki pages were written from this code, and say so at their top. They
-describe the source of the repository, not the release on npm, which is
-the code of 2018.
+The wiki pages were written from this code (`caminte@1.0.0`) and say so at
+their top.
 
 ## Online model creator
 
