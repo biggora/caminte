@@ -129,6 +129,12 @@ Read this before upgrading: a query can give another answer than before.
   key, and its instances have an `id` again; a declared `id` that is no
   primary key does not change the key, as before. firebird keeps its
   integer key.
+- `schema.autoupdate()` on MySQL and MariaDB took every failure for a
+  missing table and tried to create it, so a failed `ALTER TABLE` came
+  back as `Table ... already exists`. It creates the table only when the
+  table is missing, and reports every other failure. `schema.isActual()`
+  on sqlite3, MySQL, MariaDB and PostgreSQL does the same: it used to log
+  the error, or not to, and to answer that the schema is not actual.
 
 ### Removed
 
