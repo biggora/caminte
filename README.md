@@ -67,18 +67,20 @@ database in your project as well, for example
 
 On the wiki:
 
-* [Connecting to DB](https://github.com/biggora/caminte/wiki/Connecting-to-DB#connecting)
+* [Connecting to DB](https://github.com/biggora/caminte/wiki/Connecting-to-DB#connecting-to-db)
 * [Defining a Model](https://github.com/biggora/caminte/wiki/Defining-a-Model#define-model)
 * [Schema data types](https://github.com/biggora/caminte/wiki/Schema-data-types#types)
+* [Relationships and validations](https://github.com/biggora/caminte/wiki/Setup-Relationships-&-Validations)
 * [Common API methods](https://github.com/biggora/caminte/wiki/Common-API-methods#api)
+* [Query Interface](https://github.com/biggora/caminte/wiki/Query-Interface#queries)
 * [Middleware (Hooks)](https://github.com/biggora/caminte/wiki/Middleware#middleware)
-* [Object lifecycle](https://github.com/biggora/caminte/wiki/Object-lifecycle#lifecycle)
+* [Object lifecycle](https://github.com/biggora/caminte/wiki/Middleware#object-lifecycle)
 * [Your own database adapter](https://github.com/biggora/caminte/wiki/Your-own-database-adapter#adapter)
+* [Running tests](https://github.com/biggora/caminte/wiki/Running-tests)
 
-The wiki was written for the releases of 2018 and before. Where it and the
-guides of this repository differ, the guides are the ones that describe
-this code: the validation of identifiers, the operators of a `where`, and
-the binary column of a `Blob` property are newer than the wiki.
+The wiki pages were written from this code, and say so at their top. They
+describe the source of the repository, not the release on npm, which is
+the code of 2018.
 
 ## Online model creator
 
