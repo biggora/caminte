@@ -135,6 +135,16 @@ Read this before upgrading: a query can give another answer than before.
   table is missing, and reports every other failure. `schema.isActual()`
   on sqlite3, MySQL, MariaDB and PostgreSQL does the same: it used to log
   the error, or not to, and to answer that the schema is not actual.
+- sqlite3: a `unique` property had two unique indexes, the `UNIQUE` of the
+  column and the named one `createIndexes` makes. It is the named one
+  alone now, as on MySQL and MariaDB. A table that has both is left alone,
+  and keeps one of them from its next rebuild on.
+- sqlite3: `schema.autoupdate()` lost the indexes it had just made when it
+  rebuilt the table in the same run, which it does when a column changes
+  its type or its default, or when a column is dropped. The old table took
+  them along, and the rebuilt table had no unique constraint until the
+  next `autoupdate()`. The rebuilt table gets its indexes from
+  `createTable` now.
 
 ### Removed
 
