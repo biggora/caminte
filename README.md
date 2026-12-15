@@ -83,7 +83,7 @@ their top.
 
 ## Online model creator
 
-Create CaminteJS Models in few minutes with [online model creator](http://www.camintejs.com/en/creator). 
+Create CaminteJS Models in few minutes with [online model creator](http://www.gordejev.lv/en/creator). 
 
 ## CLI
 
@@ -354,6 +354,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ## Resources
 
 - Visit the [author website](http://www.gordejev.lv).
-- Visit the [CaminteJS](http://www.camintejs.com) home page.
+- Visit the [CaminteJS](http://www.gordejev.lv) home page.
 - Follow [@biggora](https://twitter.com/#!/biggora) on Twitter for updates.
 - Report issues on the [github issues](https://github.com/biggora/caminte/issues) page.

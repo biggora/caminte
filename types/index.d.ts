@@ -1,5 +1,5 @@
 // Type definitions for caminte 0.4.1
-// Project: http://camintejs.com/
+// Project: http://gordejev.lv/
 // Definitions by: CaminteJS Contributors
 
 /// <reference types="node" />

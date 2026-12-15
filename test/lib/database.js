@@ -3,7 +3,7 @@
  *
  *  Created by create caminte-cli script
  *  App based on CaminteJS
- *  CaminteJS homepage http://www.camintejs.com
+ *  CaminteJS homepage http://www.gordejev.lv
  *
  *  docs: https://github.com/biggora/caminte/wiki/Connecting-to-DB#connecting
  **/
