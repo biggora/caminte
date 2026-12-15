@@ -210,6 +210,10 @@ Read this before upgrading: a query can give another answer than before.
   example is a `beforeSave` hook now, and the guides say which hooks run
   on which operation, and what each of them is given (`beforeSave` gets
   no data; `beforeUpdate` does).
+- The troubleshooting guide showed `User.find({ where: ... }).order(...)`,
+  which throws `User.find(...).order is not a function`: given a
+  condition, `find` answers a promise, not the builder. The guide puts
+  the order into the object, and builds on `find()` with no argument.
 
 ### Removed
 

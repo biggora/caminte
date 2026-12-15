@@ -260,8 +260,17 @@ User.find({
     }
 }, callback);
 
-// Debug the query
-User.find({ where: { name: 'John' }})
+// With an order and a limit, in the same object
+User.find({
+    where: { name: 'John' },
+    order: 'created DESC',
+    limit: 10
+}, callback);
+
+// Or through the query builder, which find() answers with no argument:
+// find({ where: ... }) answers a promise, and a promise has no order()
+User.find()
+    .where('name', 'John')
     .order('created DESC')
     .limit(10)
     .all(function (err, users) {
@@ -290,6 +299,27 @@ User.all(function (err, users) {
 // Or with async/await: `await` runs the builder
 const found = await User.all();
 console.log(found.length);
+```
+
+### Issue: `... .order is not a function`
+
+**Problem:** `TypeError: User.find(...).order is not a function`.
+
+**Cause:** the query builder is what `all`, `find` and `findOne` answer
+with no callback and no condition. Given a condition, they answer a
+promise, and a promise has no `order`, `limit` or `where`. `where` takes a
+key and a value, or one conditions object.
+
+```javascript
+// ❌ a promise, which runs the query at once: no order() on it
+User.find({ where: { name: 'John' } }).order('created DESC');
+
+// ✅ Good - the order in the same object
+User.find({ where: { name: 'John' }, order: 'created DESC' }, callback);
+
+// ✅ Good - or in the builder, which find() answers with no argument
+User.find().where('name', 'John').order('created DESC').all(callback);
+User.find().where({ name: 'John' }).order('created DESC').all(callback);
 ```
 
 ---
