@@ -168,12 +168,12 @@ Read this before upgrading: a query can give another answer than before.
   before; a value that is not JSON is kept as it is, and nothing is
   printed.
 - The type definitions made `Model.query()` the query builder, and a
-  program written after them failed at its first call: `query()` is a raw
-  query through the adapter, as it has been since 2013, and the memory
-  adapter has none. The builder is what `all()`, `find()`, `findOne()` and
-  `remove()` answer with when they get no argument, and the definitions
-  say so now. The TypeScript example failed at `User.query().where(...)`;
-  it runs to its end.
+  program written after them failed at its first call: `query()` has been
+  a raw query through the adapter since 2015, and the memory adapter has
+  none. The builder is what `all()`, `find()`, `findOne()` and `remove()`
+  answer with when they get no argument, and the definitions say so now.
+  The TypeScript example failed at `User.query().where(...)`; it runs to
+  its end.
 
 ### Removed
 
