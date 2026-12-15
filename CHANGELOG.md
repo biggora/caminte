@@ -116,6 +116,19 @@ Read this before upgrading: a query can give another answer than before.
   ones too. A unique property is the named UNIQUE index alone now. A
   table that caminte 0.4.1 left is completed by the next `autoupdate()`
   (#147).
+- A model can bring its own `id` column: it declares `id` and names it a
+  primary key (`primaryKeys: ['id']`, #143). On sqlite3 and MySQL the
+  table could not be created — the declared `id` was left out of the
+  columns — and on PostgreSQL it was created with the integer key caminte
+  makes itself, the id a record brought dropped. The column comes from the
+  property now, and a record is written with the id it brings: `findById`,
+  `save`, `updateAttributes` and `destroy` work with a string id. An
+  integer `id` stays the key the database makes. Nothing makes an id of
+  another type: the record brings it, or the `default` of the property
+  does. `primaryKeys: ['id']` without a declared `id` is caminte's integer
+  key, and its instances have an `id` again; a declared `id` that is no
+  primary key does not change the key, as before. firebird keeps its
+  integer key.
 
 ### Removed
 
