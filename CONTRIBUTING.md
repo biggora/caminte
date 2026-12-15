@@ -24,9 +24,10 @@ need Docker; see "Running tests" in the README.
 
 ```bash
 npm run lint          # ESLint; it must end without an error
-npm run check:types   # TypeScript against types/index.d.ts and the smoke file
+npm run check:types   # TypeScript against types/index.d.ts and the TypeScript example
 npm test              # the unit and the security suites
 npm run test:cov      # the same under coverage; fails below the thresholds
+npx tsx examples/typescript/basic-usage.ts   # the TypeScript example, run to its end
 ```
 
 When you touch an adapter, run its integration suite as well:
@@ -62,11 +63,11 @@ which is `eslint --fix` on the staged JavaScript files.
 
 ```
 test/
-├── unit/         # no database: utils, sql, adapters with recording stand-ins
+├── unit/         # no database: utils, sql, the model, adapters with recording stand-ins
 ├── security/     # query injection, prototype pollution
 ├── integration/  # article, category, user: run for one CAMINTE_DRIVER
 ├── model/        # the same models through the promise API
-├── schema/       # queries, relations, hooks, validation, types
+├── schema/       # queries, relations, hooks, validation, types, scopes, blobs
 └── benchmark/    # npm run test:bench
 ```
 

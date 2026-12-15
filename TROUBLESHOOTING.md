@@ -120,11 +120,13 @@ const pgSchema = new Schema('postgres', {
 
 ### Issue: Database doesn't exist
 
-**Problem:** `ER_BAD_DB_ERROR` or similar errors.
+**Problem:** the connection fails because the database is not there.
 
 **Solution:**
 
-Create the database first:
+MySQL, PostgreSQL, MongoDB, CouchDB, RethinkDB, Cassandra (the keyspace)
+and ArangoDB create the database when it is missing. Where they do not, or
+where the user may not create one, create it first:
 
 ```bash
 # MySQL
@@ -136,9 +138,12 @@ psql -U postgres
 CREATE DATABASE myapp;
 
 # MongoDB
-mongo
+mongosh
 use myapp
 ```
+
+The bucket of Couchbase and the directory of TingoDB always have to be
+there before the schema connects.
 
 ---
 
@@ -146,9 +151,11 @@ use myapp
 
 ### Issue: Model not found
 
-**Problem:** `Schema has no model for 'User'`
+**Problem:** `schema.models.User` is `undefined`, or a method is called on
+`undefined`.
 
-**Cause:** Model name case sensitivity or model not defined.
+**Cause:** The model is looked up under another name than the one it was
+defined with, or it is not defined yet.
 
 **Solution:**
 
@@ -159,12 +166,19 @@ var User = schema.define('User', {
     email: String
 });
 
-// Access through the schema, under the name the model was defined with
+// The models of a schema are under the name they were defined with
 var User = schema.models.User;
+schema.modelNames();         // ['User']
+schema.model('User');        // the same
 
 // Or use the class the definition returned
 var user = new User({name: 'John'});
 ```
+
+`caminte.model(name)` (and the `models.js` of caminte-cli) look for the
+name in lower case, so they find a model that was defined with a lower-case
+name, as the models caminte-cli makes are (`schema.define('user', ...)`);
+a model defined as `'User'` is not found by them.
 
 ### Issue: Property not recognized
 
@@ -198,6 +212,9 @@ User.create({
 
 **Solution:**
 
+`create`, `save` and `updateAttributes` refuse an invalid instance. The
+messages are on the instance the error carries:
+
 ```javascript
 const { ValidationError } = require('caminte');
 
@@ -206,15 +223,14 @@ User.create({
     email: 'invalid-email'  // Invalid format
 }, function (err, user) {
     if (err instanceof ValidationError) {
-        console.error('Validation failed:', err.details);
-        // {
-        //   field: 'email',
-        //   constraint: 'email',
-        //   value: 'invalid-email'
-        // }
+        console.error('Validation failed:', err.details.instance.errors);
+        // { name: ["can't be blank"], email: ["is invalid"] }
     }
 });
 ```
+
+To see the errors without a save, `await user.isValid()` and read
+`user.errors`.
 
 ---
 
@@ -253,25 +269,25 @@ User.find({ where: { name: 'John' }})
     });
 ```
 
-### Issue: `undefined is not a function`
+### Issue: `undefined` where the records should be, or nothing runs
 
-**Problem:** Calling methods on undefined results.
+**Problem:** `users.length` is `undefined`, or the query never runs.
 
-**Cause:** Not waiting for async operations.
-
-**Solution:**
+**Cause:** `all`, `find` and `findOne` answer the query builder, not the
+records, when they get no callback and no condition to run with; `remove`
+answers it when it gets no callback.
 
 ```javascript
-// ❌ Bad - Synchronous call to async operation
-var users = User.all();  // Returns undefined
-console.log(users.length);  // Error
+// ❌ Not a query that ran: a Query object, without `length`
+var users = User.all();
+console.log(users.length);  // undefined
 
-// ✅ Good - Use callback or async/await
+// ✅ Good - a callback
 User.all(function (err, users) {
     console.log(users.length);
 });
 
-// Or with async/await
+// Or with async/await: `await` runs the builder
 const found = await User.all();
 console.log(found.length);
 ```
@@ -325,10 +341,11 @@ Key changes to check:
 - An unknown `where` operator fails with `Unsupported where operator "..."` instead of being ignored
 - A column named in a query must be a plain identifier or a property of the model
 - `count` and `remove` also take a bare conditions object
-- MongoDB adapter now uses `ObjectId` (not `ObjectID`)
-- PostgreSQL adapter uses `Client` API (not `pg.connect`)
-- Redis adapter requires explicit `connect()` call
-- Error handling uses new custom error classes
+- The MongoDB driver spells its id class `ObjectId` (not `ObjectID`)
+- The PostgreSQL adapter uses one `pg.Client` (not `pg.connect`), and needs `username`
+- The MySQL adapter uses `mysql2`, and needs `username`
+- A `Blob` property is a binary column on MySQL, MariaDB and PostgreSQL
+- Error handling has the error classes of [ERROR-HANDLING.md](./docs/ERROR-HANDLING.md)
 - `caminte.test` is no longer exported
 
 ---
@@ -434,8 +451,11 @@ const schema = new Schema('postgres', {
 
 #### Issue: Connection never establishes
 
+The adapter connects the client by itself; there is no `connect()` to
+call. The `connected` event of the schema comes when the client is ready,
+and a server that refuses the connection is reported at once:
+
 ```javascript
-// Redis v4 requires explicit connect()
 const schema = new Schema('redis', {
     host: 'localhost',
     port: 6379,
@@ -446,20 +466,23 @@ schema.on('connected', function () {
     console.log('Redis connected!');
 });
 
-schema.on('error', function (err) {
+schema.on('connectionError', function (err) {
     console.error('Redis error:', err);
 });
 ```
 
+The client is `schema.client`, for everything the adapter does not do
+(a time to live, for instance).
+
 ### MySQL
 
-#### Issue: `mysql` package not found
+#### Issue: `Cannot find module 'mysql2'`
 
 ```javascript
-// MySQL adapter now uses mysql2
+// The MySQL adapter uses mysql2, not mysql
 // Install it with: npm install mysql2 --save
 
-// Configuration remains the same
+// The user is named by `username`
 const schema = new Schema('mysql', {
     host: 'localhost',
     port: 3306,
@@ -473,8 +496,9 @@ const schema = new Schema('mysql', {
 
 #### Issue: Database file not found
 
+The directory of the file has to exist; the file is made by SQLite:
+
 ```javascript
-// Make sure directory exists
 const path = require('path');
 const dbPath = path.join(__dirname, 'data', 'app.db');
 
@@ -490,14 +514,20 @@ const schema = new Schema('sqlite3', {
 });
 ```
 
+With `':memory:'` the tables are made when the adapter connects: define
+the models right after the schema, or call `schema.autoupdate()`.
+
 ---
 
-## Debug Mode
+## Verbose Logging
 
-Enable debug logging to troubleshoot issues:
+`DEBUG`, `VERBOSE` and `NODE_ENV=development` change one thing: the error
+an adapter prints when it fails to connect and nobody listens to the
+`error` event of the schema. In verbose mode the whole error is printed;
+otherwise the message with its credentials taken out.
 
 ```bash
-# Enable verbose logging
+# The whole error, credentials included: development only
 export DEBUG=caminte:*
 
 # Run your application
@@ -508,6 +538,15 @@ Or in code:
 
 ```javascript
 process.env.DEBUG = 'caminte:*';
+```
+
+The statements themselves are not logged. To see them, listen to the `log`
+event of the schema, which the sqlite3 and PostgreSQL adapters emit:
+
+```javascript
+schema.on('log', function (sql, start) {
+    console.log(sql, '(' + (Date.now() - start) + 'ms)');
+});
 ```
 
 ---
@@ -558,13 +597,17 @@ If you're still stuck:
 | Error | Cause | Solution |
 |-------|--------|----------|
 | `Cannot find module 'caminte'` | Package not installed | `npm install caminte --save` |
-| `Adapter not defined` | Adapter not installed | Install adapter package (e.g., `npm install pg`) |
-| `Schema has no model for 'User'` | Model not defined or wrong case | Define model with `schema.define('User', ...)` |
+| `Run "npm install pg" command to using pg database engine` | The driver of the adapter is not installed | Install the driver of your adapter (`npm install pg`, `mysql2`, `redis`, ...) |
+| `Adapter X is not defined, try npm install X` | No built-in adapter of that name | Check the name of the adapter in [configuration.md](./docs/configuration.md); a custom one is a package `caminte-X` |
+| `relation "..." does not exist` (PostgreSQL) with no `username` | A missing database is created only when the schema has a valid `username` | Give the schema a `username`, or create the database |
+| `is not a function` on a model | The model is not found under that name | Models are under the name they were defined with (`schema.models.User`); `caminte.model()` lower-cases the name |
 | `ECONNREFUSED` | Database not running | Start database server |
 | `Unsupported where operator "..."` | Unknown operator in a `where` condition (SQL adapters, cassandra, arango, neo4j, couchbase) | Use a known operator: gt, gte, lt, lte, ne, neq, like, nlike, regex, between, in, inq, nin |
+| `Invalid column name in query` / `... in ORDER BY` | A column of `where`, `order` or `fields` that is neither a plain identifier nor a property of the model | Name a property of the model, with a plain name |
 | `ER_ACCESS_DENIED_ERROR` | Wrong credentials | Check username/password |
-| `Invalid session ID format` | Session ID malformed | Session IDs must be 16-128 chars, alphanumeric |
-| `ValidationError` | Validation failed | Check validation rules and data |
+| `ValidationError` | Validation failed | `err.details.instance.errors` has the messages; check validation rules and data |
+| `AdapterError` | The adapter has no such method | See [ERROR-HANDLING.md](./docs/ERROR-HANDLING.md) |
+| `Model::query not defined for this adapter` | A raw `Model.query()` on an adapter without one | Only the SQL adapters, firebird and cassandra have a raw query |
 
 ---
 

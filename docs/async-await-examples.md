@@ -1,6 +1,8 @@
 # CaminteJS Async/Await Usage Guide
 
-CaminteJS supports both callback-style and Promise-based (async/await) APIs. This guide shows modern async/await patterns for all common operations.
+Every method of a model and of a schema takes a callback as its last
+argument and returns a promise when the callback is left out. This guide
+shows the promise side.
 
 ## Setup
 
@@ -28,6 +30,7 @@ const User = schema.define('User', {
 ```javascript
 // Callback style
 User.create({ name: 'Alice', email: 'alice@example.com' }, (err, user) => {
+  if (err) return console.error(err);
   console.log(user.id);
 });
 
@@ -38,6 +41,9 @@ async function createUser() {
   return user;
 }
 ```
+
+`create` validates the data first. An invalid record is refused with a
+`ValidationError`, not saved.
 
 ### Find by ID
 
@@ -53,6 +59,8 @@ async function findUser(id) {
 }
 ```
 
+`findById` answers `null` for an id that is not there; it does not reject.
+
 ### Find All with Conditions
 
 ```javascript
@@ -63,21 +71,39 @@ async function findActiveUsers() {
 }
 ```
 
+With a callback and no condition, `all` answers every record:
+
+```javascript
+User.all((err, users) => { ... });
+```
+
+### One Record
+
+```javascript
+const admin = await User.findOne({ where: { name: 'Alice' } });
+// null when nothing matches
+```
+
 ### Query Builder
 
 ```javascript
 async function searchUsers(minAge) {
   const users = await User.find()
-    .where('age', { gte: minAge })
+    .where('age').gte(minAge)
     .where('active', true)
-    .order('name ASC')
+    .order('name', 'ASC')
     .limit(10)
-    .skip(0)
-    .run();
+    .skip(0);
+  // `.all()`, `.run()` and `.exec()` are the same as `await` here
 
   return users;
 }
 ```
+
+`find()`, `all()` and `findOne()` answer the builder when they get no
+argument (or no `where` and no callback); `remove()` answers it when it
+gets no callback. The builder is covered in
+[configuration.md](./configuration.md#the-query-builder).
 
 ### Update
 
@@ -106,6 +132,14 @@ async function patchUser(id, attrs) {
 }
 ```
 
+### Update Several Records
+
+```javascript
+const { affected } = await User.update({ active: false }, { role: 'guest' });
+```
+
+Not on every adapter: memory, http and riak have no `update`.
+
 ### Delete
 
 ```javascript
@@ -118,14 +152,20 @@ async function deleteUser(id) {
 }
 ```
 
-### Delete All
+`User.destroyById(id)` does the same and rejects with a `NotFoundError`
+when the record is not there.
+
+### Delete with a Condition
 
 ```javascript
 async function deleteInactiveUsers() {
-  await User.destroyAll({ where: { active: false } });
+  await User.remove({ where: { active: false } });
   console.log('Inactive users removed');
 }
 ```
+
+`destroyAll` takes no condition: `User.destroyAll()` deletes every record
+of the model. A condition handed to it is ignored.
 
 ### Count
 
@@ -141,10 +181,21 @@ async function countActive() {
 
 ```javascript
 async function userExists(id) {
-  const exists = await User.exists(id);
-  return exists;
+  return await User.exists(id);
 }
 ```
+
+### Upsert
+
+```javascript
+// updates the record the condition finds, or creates one from the
+// condition and the data
+const user = await User.updateOrCreate({ email: 'alice@example.com' }, { name: 'Alice' });
+// answers the record the condition finds, or creates one; nothing is updated
+const same = await User.findOrCreate({ email: 'alice@example.com' }, { name: 'Alice' });
+```
+
+`upsert` is another name of `updateOrCreate`.
 
 ## Validation
 
@@ -161,6 +212,7 @@ async function validateUser(data) {
   const isValid = await user.isValid();
 
   if (!isValid) {
+    // { name: ["can't be blank"], email: ["is invalid"] }
     console.log('Validation errors:', user.errors);
     return { valid: false, errors: user.errors };
   }
@@ -171,35 +223,59 @@ async function validateUser(data) {
 
 ## Hooks (Lifecycle Events)
 
+A hook is a static function of the model. The `before` hooks get `next`
+and call it to go on; the `after` hooks get `done`. The instance is `this`.
+
 ```javascript
-// Before save hook
-User.beforeSave = function (next, data) {
-  // Normalize email
-  if (data.email) {
-    data.email = data.email.toLowerCase().trim();
+// Before save: runs on save() and updateAttributes(). The instance can
+// still be changed, before what is written is taken from it
+User.beforeSave = function (next) {
+  if (this.email) {
+    this.email = this.email.toLowerCase().trim();
   }
   next();
 };
 
-// After create hook
-User.afterCreate = function (next) {
-  console.log('User created:', this.id);
+// Before update: the second argument is what is about to be written
+User.beforeUpdate = function (next, data) {
+  data.updated = new Date();
   next();
 };
 
-// Before destroy hook
+// After create
+User.afterCreate = function (done) {
+  console.log('User created:', this.id);
+  done();
+};
+
+// Before destroy
 User.beforeDestroy = function (next) {
   console.log('About to delete user:', this.id);
   next();
 };
 ```
 
+Which hooks run, and in which order:
+
+| Operation | Hooks |
+|-----------|-------|
+| `new Model(data)` | `afterInitialize`: it gets no callback |
+| A validation (`isValid()`, and the one every save runs) | `beforeValidation(next)`, `afterValidation(done)`, when the model has validations |
+| `Model.create()` | `beforeCreate(next)`, `afterCreate(done)` |
+| `save()` of a new record | `beforeSave(next)`, `beforeCreate(next)`, `afterCreate(done)`, `afterSave(done)` |
+| `save()` of an existing record, `updateAttributes()` | `beforeSave(next)`, `beforeUpdate(next, data)`, `afterUpdate(done)`, `afterSave(done)` |
+| `destroy()` | `beforeDestroy(next)`, `afterDestroy(done)` |
+
+`Model.create()` does not run the save hooks. A hook that saves the
+instance (`afterUpdate` calling `this.save()`) runs again on every save,
+without end: a timestamp belongs in `beforeSave` or `beforeUpdate`.
+
 ## Relationships
 
 ```javascript
 const Post = schema.define('Post', {
   title: { type: String, limit: 255 },
-  content: { type: Schema.Text },
+  content: { type: schema.Text },
   userId: { type: Number }
 });
 
@@ -213,6 +289,20 @@ const Comment = schema.define('Comment', {
 User.hasMany(Post, { as: 'posts', foreignKey: 'userId' });
 Post.belongsTo(User, { as: 'author', foreignKey: 'userId' });
 Post.hasMany(Comment, { as: 'comments', foreignKey: 'postId' });
+
+user.posts((err, posts) => { ... });                    // the records of the scope
+const post = user.posts.build({ title: 'Hello' });      // a new Post with the userId
+user.posts.create({ title: 'Hello' }, (err, created) => { ... });   // built and saved
+post.author((err, user) => { ... });                    // the related record
+```
+
+The scope of a `hasMany` and the getter of a `belongsTo` take a callback;
+they do not return a promise. To `await` one:
+
+```javascript
+const posts = await new Promise((resolve, reject) => {
+  user.posts((err, posts) => err ? reject(err) : resolve(posts));
+});
 ```
 
 ## Error Handling
@@ -227,7 +317,8 @@ async function safeCreateUser(data) {
     return { success: true, user };
   } catch (err) {
     if (err instanceof ValidationError) {
-      return { success: false, errors: err.details };
+      // the messages are on the instance the error carries
+      return { success: false, errors: err.details.instance.errors };
     }
     throw err; // Re-throw unexpected errors
   }
@@ -246,6 +337,9 @@ async function safeFind(id) {
   }
 }
 ```
+
+The error classes and their codes are in
+[ERROR-HANDLING.md](./ERROR-HANDLING.md).
 
 ## Transaction-like Patterns
 
@@ -279,7 +373,10 @@ async function transferCredits(fromId, toId, amount) {
 
 ## Database Adapters
 
-All adapters support the same async/await API:
+The same code runs on every adapter; only the settings of the schema
+change. The options of each one are in
+[adapters.md](./adapters.md) and
+[configuration.md](./configuration.md).
 
 ```javascript
 // MySQL
@@ -301,7 +398,7 @@ const schema = new Schema('postgres', {
 });
 
 // MongoDB
-const schema = new Schema('mongo', {
+const schema = new Schema('mongodb', {
   host: '127.0.0.1',
   port: 27017,
   database: 'myapp'
@@ -319,5 +416,5 @@ const schema = new Schema('sqlite3', {
 });
 
 // Memory (for testing)
-const schema = new Schema('memory', {});
+const schema = new Schema('memory');
 ```

@@ -5,10 +5,11 @@ This guide helps you migrate between versions of CaminteJS.
 ## Table of Contents
 
 - [Migrating to the current source](#migrating-to-the-current-source)
+- [What autoupdate does to the tables of 0.4.1](#what-autoupdate-does-to-the-tables-of-041)
 - [Migrating from 0.2.x to 0.3.x](#migrating-from-02x-to-03x)
 - [Summary of the breaking changes](#summary-of-the-breaking-changes)
-- [Deprecated Features](#deprecated-features)
 - [Adapter-Specific Notes](#adapter-specific-notes)
+- [Testing Your Migration](#testing-your-migration)
 
 ---
 
@@ -16,16 +17,17 @@ This guide helps you migrate between versions of CaminteJS.
 
 ### Overview
 
-The current source includes several breaking changes and improvements. They
-are not in the `caminte@0.4.1` on npm, which is still the code of 2018 (its
-Redis adapter cannot be loaded with redis v4, its MongoDB adapter hangs with
-mongodb v7):
+The source in this repository is not published yet: the `caminte@0.4.1` on
+npm is still the code of 2018 (its Redis adapter cannot be loaded with
+redis v4, its MongoDB adapter hangs with mongodb v7). What changed since:
 
 - **Native Promises**: no Bluebird dependency
-- **Modern URL API**: Replaced deprecated `url.parse()`
-- **Error Handling**: New custom error classes
-- **Security**: Values are bound parameters everywhere, identifiers are validated
-- **Dependencies**: None at runtime; the database drivers are the current ones
+- **No dependency at runtime**: the database driver is installed by the application
+- **Modern drivers**: mysql2, pg v8, redis v4 and later, the MongoDB driver v7
+- **Error classes**: `ValidationError`, `AdapterError`, `NotFoundError`
+- **Security**: values are bound parameters everywhere, identifiers are validated
+- **Queries**: `or` is a real OR, an unknown operator is refused
+- **TypeScript definitions**
 
 Read [Summary of the breaking changes](#summary-of-the-breaking-changes)
 before upgrading.
@@ -73,9 +75,10 @@ try {
 }
 ```
 
-#### 2. MongoDB Adapter v7
+#### 2. MongoDB Adapter
 
-The MongoDB adapter has been updated to use the MongoDB v7 driver:
+The MongoDB adapter is written for the current driver (v7 is the one the
+repository is tested with):
 
 **ObjectId capitalization:**
 
@@ -105,7 +108,7 @@ const fromUrl = new Schema('mongodb', {
 
 #### 3. PostgreSQL Adapter v8
 
-The PostgreSQL adapter now uses pg v8:
+The PostgreSQL adapter uses pg v8: one `pg.Client` per schema.
 
 ```javascript
 // ❌ Old (v7)
@@ -131,9 +134,9 @@ client.connect(function (err) {
 });
 ```
 
-#### 4. Redis Adapter v4
+#### 4. Redis Adapter
 
-The Redis adapter now uses redis v4:
+The Redis adapter is written for redis v4 and later:
 
 ```javascript
 // ❌ Old (v2/v3)
@@ -168,14 +171,13 @@ client.on('ready', function () {
 
 #### 5. Error Handling
 
-New custom error classes are now available:
+The error classes are exported by the main module:
 
 ```javascript
 const {
     ValidationError,
-    ConnectionError,
-    QueryError,
-    NotFoundError
+    NotFoundError,
+    AdapterError
 } = require('caminte');
 
 // Handle specific errors
@@ -183,18 +185,31 @@ try {
     await User.create(data);
 } catch (err) {
     if (err instanceof ValidationError) {
-        console.error('Validation failed:', err.details);
-    } else if (err instanceof ConnectionError) {
-        console.error('Connection failed');
+        console.error('Validation failed:', err.details.instance.errors);
     }
 }
 ```
 
+A failed connection or a failed statement is the driver's own error, as
+before. [ERROR-HANDLING.md](./docs/ERROR-HANDLING.md) says which class is
+raised where.
+
+#### 6. Queries
+
+- `or` is a real OR on every adapter that supports it. The SQL adapters
+  used to flatten it into ANDed comparisons.
+- An unknown `where` operator is refused with
+  `Unsupported where operator "..."` instead of being ignored.
+- A column named in `where`, `order` or `fields` must be a plain
+  identifier or a property of the model.
+- `count` and `remove` take a bare conditions object as well as
+  `{ where: ... }`. `destroyAll` takes none.
+
 ### Configuration Changes
 
-#### MySQL to MySQL2
+#### MySQL: `mysql2`, and `username`
 
-MySQL adapter now uses `mysql2` instead of `mysql`:
+The MySQL adapter uses `mysql2` instead of `mysql`:
 
 ```javascript
 // ❌ Old
@@ -205,14 +220,46 @@ const schema = new Schema('mysql', {
     password: 'password'
 });
 
-// ✅ New (mysql2 - mostly compatible)
+// ✅ New (mysql2)
 const schema = new Schema('mysql', {
     host: 'localhost',
     database: 'myapp',
-    username: 'root',  // Changed from 'user' to 'username'
+    username: 'root',
     password: 'password'
 });
 ```
+
+The settings of each adapter are in
+[configuration.md](./docs/configuration.md).
+
+#### `caminte.test` is gone
+
+The test helper that used to be exported is not there any more. The
+tests of the repository have their own helpers under `test/`.
+
+---
+
+## What autoupdate does to the tables of 0.4.1
+
+A database that caminte 0.4.1 made keeps its rows. The next
+`schema.autoupdate()` changes these things:
+
+- **A `unique` property.** It is one named `UNIQUE` index now. On MySQL
+  and MariaDB a table of 0.4.1 is brought to that; on sqlite3 a table
+  that still has both (the `UNIQUE` of the column and the named index) is
+  left alone, and has one of them from its next rebuild on.
+- **A `Blob` property.** It was a text column (`TEXT`, `VARCHAR(255)`,
+  `varchar`); it is a binary one (`BLOB`, `bytea`). On MySQL, MariaDB and
+  PostgreSQL the column is changed and the rows are kept: each value
+  becomes the bytes in UTF-8 of what it held, and comes back as a Buffer
+  from then on. On sqlite3 the value is kept as it is given, as before.
+- **The `id` of a model that declares it.** A model with `id` and
+  `primaryKeys: ['id']` could not have its table made on sqlite3 and
+  MySQL; on PostgreSQL the column caminte made itself was there instead.
+  The column comes from the property now.
+
+A failed statement in `autoupdate()` is reported as what it is. It used
+to come back as `Table ... already exists` on MySQL and MariaDB.
 
 ---
 
@@ -269,6 +316,8 @@ The following features have been removed:
 5. **`mkdirp` dependency** - Use native `fs.mkdir({ recursive: true })`
 6. **`caminte.test`** - The test helper is no longer exported
 7. **Node.js older than 18** - `engines.node` is `>=18.0.0`
+8. **The runtime dependencies** - `bluebird` and `uuid` are gone; every
+   driver is installed by the application
 
 ### Queries
 
@@ -282,39 +331,25 @@ The following features have been removed:
   neo4j and couchbase, instead of being ignored.
 - **Column names** taken from a query (`where`, `order`, `fields`) must be
   plain identifiers or properties of the model; anything else is refused.
-- **`count` and `remove` / `destroyAll`** accept a bare conditions object as
-  well as `{ where: ... }`.
+- **`count` and `remove`** accept a bare conditions object as well as
+  `{ where: ... }`.
 - **mongoose** returns nothing for an empty `or` (it used to return every row).
 - **A `RegExp` keeps its flags** in a condition on the memory and couchdb
   adapters (the `i` flag used to be lost).
 
-### Deprecated APIs
+### Values
 
-The following APIs are deprecated and will be removed in future versions:
+- **A `Blob` property holds bytes** on MySQL, MariaDB and PostgreSQL: a
+  string is stored as its bytes in UTF-8 and comes back as a Buffer.
+- **A value of a type caminte defines** (`schema.UUID`, `schema.Int`,
+  `schema.Blob`, ...) is kept as it comes. It used to be read as JSON, so
+  `'123'` became the number `123` and `'true'` the boolean. A type of the
+  application is read as JSON as before.
 
-1. **Direct adapter access** - Use Schema methods instead
-2. **Synchronous database operations** - Use async/await
-3. **Callback-only patterns** - Consider Promise-based API
+### Callback and promise
 
----
-
-## Deprecated Features
-
-### Callback-Only API
-
-While callbacks are still supported, new code should use async/await:
-
-```javascript
-// ⚠️ Legacy (still supported)
-User.findById(id, function (err, user) {
-    if (err) throw err;
-    console.log(user);
-});
-
-// ✅ Modern (recommended)
-const user = await User.findById(id);
-console.log(user);
-```
+Callbacks stay supported on every method, and every method answers with a
+promise without one. Neither is going away.
 
 ### String Prototype Methods
 
@@ -350,7 +385,8 @@ const id = new ObjectId(stringId);
 ### PostgreSQL
 
 The adapter uses one `pg.Client` per schema and has no connection pool of
-its own. The database user is named by `username`:
+its own. The database user is named by `username`, and there has to be
+one:
 
 ```javascript
 const schema = new Schema('postgres', {
@@ -424,30 +460,28 @@ const schema = new Schema('sqlite3', {
 });
 ```
 
+With `':memory:'` the tables are made when the adapter connects: define
+the models right after the schema.
+
 ---
 
 ## Testing Your Migration
 
-1. **Update dependencies:**
+1. **Point the application at the source of this repository** (a link, or
+   a packed `npm pack` of it), and install the driver of your database:
+   caminte has no runtime dependency of its own.
 
-```bash
-npm update caminte
-```
+2. **Run the tests of the application** against a copy of the database.
 
-2. **Run tests:**
+3. **Call `schema.isActual()` before the first `autoupdate()`** to see
+   whether the tables differ from the models, and read
+   [What autoupdate does to the tables of 0.4.1](#what-autoupdate-does-to-the-tables-of-041).
 
-```bash
-npm test
-```
+4. **Look at the queries that changed meaning**: an `or`, an operator that
+   is not in the list, a column of `order` or `fields` that is not a plain
+   identifier. Each of them is refused now, or answers something else.
 
-3. **Check for deprecated API usage:**
-
-```bash
-# Use ESLint with no-console and deprecation warnings
-npm run lint
-```
-
-4. **Test database connections:**
+5. **Test database connections:**
 
 ```javascript
 // Test script
@@ -466,8 +500,8 @@ async function testConnection() {
         process.exit(0);
     });
 
-    schema.on('error', function (err) {
-        console.error('Connection failed:', err);
+    schema.on('connectionError', function (err) {
+        console.error('Connection failed:', err.message);
         process.exit(1);
     });
 }

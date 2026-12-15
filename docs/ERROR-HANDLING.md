@@ -4,7 +4,10 @@ This guide explains error handling patterns in CaminteJS and how to work with cu
 
 ## Error Classes
 
-CaminteJS provides custom error classes that extend the base `CaminteError` class:
+CaminteJS provides custom error classes that extend the base `CaminteError` class.
+The examples below construct them by hand, the way an application of your
+own would; which of them caminte raises itself is said under
+[Error Handling Patterns](#what-the-library-raises-and-what-the-driver-does).
 
 ### CaminteError
 
@@ -141,28 +144,55 @@ errorCodes.INVALID_CONFIGURATION // Invalid configuration
 
 ## Error Handling Patterns
 
-### Pattern 1: Try-Catch with Specific Error Types
+### What the library raises, and what the driver does
+
+Three of the classes are raised by caminte itself:
+
+| Class | Where | What it carries |
+|-------|-------|-----------------|
+| `ValidationError` | `save`, `create`, `updateAttributes` and `updateAttribute` on an invalid instance | `details.instance`: the instance, whose `errors` holds a message per property |
+| `NotFoundError` | `destroyById` when there is no record with that id | `model` and `id` |
+| `AdapterError` | A method the adapter does not have: `Model.query()` on memory, `Model.update()` on memory, http and riak, `ensureIndex()` where there is none, a transaction outside MySQL and MariaDB | `adapter` |
 
 ```javascript
-const { ValidationError, ConnectionError } = require('caminte');
-
 try {
-    const user = await User.create(data);
+  await User.create({ name: '', email: 'not-an-email' });
 } catch (err) {
-    if (err instanceof ValidationError) {
-        // Handle validation errors
-        console.error('Validation failed:', err.details);
-    } else if (err instanceof ConnectionError) {
-        // Handle connection errors
-        console.error('Database connection failed');
-    } else {
-        // Handle other errors
-        console.error('Unexpected error:', err.message);
-    }
+  if (err instanceof ValidationError) {
+    console.log(err.details.instance.errors);
+    // { name: ["can't be blank"], email: ["is invalid"] }
+  }
 }
 ```
 
-### Pattern 2: Error Code Checking
+Everything else is the driver's own error: a duplicate key comes as
+`ER_DUP_ENTRY` on MySQL, a refused connection as `ECONNREFUSED`, a failed
+statement with the code of the database. `ConnectionError`, `QueryError`
+and `DuplicateKeyError` are not raised by caminte; they are there for an
+application that wants to wrap a driver's error in one of its own.
+
+### Pattern 1: Try-Catch with Specific Error Types
+
+```javascript
+const { ValidationError, NotFoundError } = require('caminte');
+
+try {
+  const user = await User.create(data);
+  await User.destroyById(user.id);
+} catch (err) {
+  if (err instanceof ValidationError) {
+    // Handle validation errors
+    console.error('Validation failed:', err.details.instance.errors);
+  } else if (err instanceof NotFoundError) {
+    console.error('No such record:', err.model, err.id);
+  } else {
+    // A driver's error: its code tells what went wrong
+    console.error('Unexpected error:', err.code, err.message);
+  }
+}
+```
+
+### Pattern 2: The Code of an Error
 
 ```javascript
 const { errorCodes } = require('caminte');
@@ -171,12 +201,13 @@ User.create(data, function (err, user) {
     if (err) {
         switch (err.code) {
             case errorCodes.VALIDATION_ERROR:
-                console.error('Validation failed:', err.details);
+                console.error('Validation failed:', err.details.instance.errors);
                 break;
-            case errorCodes.DUPLICATE_KEY:
-                console.error('Duplicate field:', err.field);
+            case 'ER_DUP_ENTRY':
+                // MySQL: a unique index refused the record
+                console.error('Duplicate field');
                 break;
-            case errorCodes.CONNECTION_ERROR:
+            case 'ECONNREFUSED':
                 console.error('Cannot connect to database');
                 break;
             default:
@@ -188,28 +219,30 @@ User.create(data, function (err, user) {
 });
 ```
 
+The codes of caminte are the ones listed above. A driver's error keeps the
+code of the driver, which is why the other two cases are strings of the
+database.
+
 ### Pattern 3: Async/Await with Error Handling
 
 ```javascript
-const { ValidationError, NotFoundError } = require('caminte');
+const { NotFoundError } = require('caminte');
 
-async function findUser(userId) {
+async function deleteUser(userId) {
     try {
-        const user = await User.findById(userId);
-        if (!user) {
-            throw new NotFoundError('User not found', 'User', userId);
-        }
-        return user;
+        await User.destroyById(userId);
     } catch (err) {
         if (err instanceof NotFoundError) {
             console.error('User not found:', err.id);
-        } else {
-            console.error('Database error:', err.message);
+            return;
         }
         throw err; // Re-throw for caller to handle
     }
 }
 ```
+
+`findById` is not an error case: it answers `null` for an id that is not
+there.
 
 ## Best Practices
 
@@ -294,14 +327,22 @@ try {
 
 ## Security Considerations
 
-CaminteJS automatically sanitizes error messages to prevent credential exposure:
+The errors caminte logs itself are sanitized: when an adapter fails to
+connect and nobody listens to the `error` event of the schema, it prints
+the message with credential-looking parts replaced:
 
 ```javascript
-// Error messages are sanitized in production mode
-// Credentials are replaced with [REDACTED_CREDENTIAL]
+// Logged by the adapter, through safeErrorLog
+// Original:  "Access denied for user 'admin'@'localhost' using password: YES"
+// Logged:    "[MySQL] Access denied for user [REDACTED_CREDENTIAL]"
+
+// An error handed to a callback is the driver's own error, as it is
 ```
 
-To enable verbose error logging (development only):
+Do not log such an error verbatim, and never log the settings of a
+schema: they hold the password.
+
+To enable verbose logging (development only):
 
 ```bash
 # Enable verbose logging
@@ -311,6 +352,8 @@ export VERBOSE=true
 # or
 export NODE_ENV=development
 ```
+
+In verbose mode the adapter logs the whole error.
 
 ## Migration Guide
 

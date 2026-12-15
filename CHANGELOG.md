@@ -82,6 +82,15 @@ Read this before upgrading: a query can give another answer than before.
 - Documentation in the package: `MIGRATION.md`, `SECURITY.md`, and in the
   repository `TROUBLESHOOTING.md`, `CONTRIBUTING.md` and the guides under
   `docs/` (adapters, configuration, error handling, async/await examples).
+  The guides and the README were checked statement by statement against
+  the code: the settings each adapter reads, the column each type makes
+  on each SQL adapter, which adapters have `autoupdate()`, `isActual()`,
+  a transaction or a raw query, what `isValid()` and the error classes
+  answer with. What the old text claimed and the code does not have is
+  gone (`hasAndBelongsToMany`, `Schema.Real` as a static, a connection
+  pool on PostgreSQL, array columns there, change feeds on RethinkDB,
+  the missing `limit` of the memory adapter, and the settings of an HTTP
+  schema). The wiki on GitHub was rewritten the same way.
 - Continuous integration on GitHub Actions: lint, type check, unit tests on
   Node.js 20, 22 and 24, an integration leg per database, and an audit of
   the runtime dependencies. A tag `v*` publishes the package with
@@ -174,6 +183,27 @@ Read this before upgrading: a query can give another answer than before.
   answer with when they get no argument, and the definitions say so now.
   The TypeScript example failed at `User.query().where(...)`; it runs to
   its end.
+- A scope called on the model class (`Post.scope('active', ...)` and
+  `Post.active(cb)`) failed with `Cannot set properties of undefined`: it
+  tried to keep the records it found on the class, which has nowhere to
+  keep them. Only the form with a condition of its own worked. The scope
+  answers from the database on every call now.
+- The `log` event of the PostgreSQL adapter got the time before the
+  statement; the statement comes first, as on sqlite3. These two are the
+  adapters that emit `log`.
+- More than ten calls made before the schema was connected made Node
+  print a `MaxListenersExceededWarning`: each of them listens for the
+  connection, and each stops listening once it is there. The schema takes
+  any number of them now.
+- The guides showed `Model.destroyAll({ where: ... })` as the way to
+  delete the records of a condition. `destroyAll` takes no condition: it
+  deleted every record of the model. `remove` is the method for a
+  condition, and the guides say so.
+- The README and the guides showed an `afterUpdate` hook that calls
+  `save()`. Such a hook runs again on every save, without end. The
+  example is a `beforeSave` hook now, and the guides say which hooks run
+  on which operation, and what each of them is given (`beforeSave` gets
+  no data; `beforeUpdate` does).
 
 ### Removed
 

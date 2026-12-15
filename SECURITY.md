@@ -248,9 +248,10 @@ process.on('SIGTERM', () => {
 The messages CaminteJS logs itself have credential-looking parts replaced:
 
 ```javascript
-// Logged by the adapter, through safeErrorLog
-// Original:  "Access denied for user 'admin'@'localhost' using password: 'secret'"
-// Logged:    "[REDACTED_CREDENTIAL]"
+// Logged by the adapter, through safeErrorLog, when nobody listens to
+// the `error` event of the schema
+// Original:  "Access denied for user 'admin'@'localhost' using password: YES"
+// Logged:    "[MySQL] Access denied for user 'admin'@'localhost' using [REDACTED_CREDENTIAL]"
 ```
 
 An error handed to your callback is the driver's own error. Do not log it
@@ -281,7 +282,8 @@ try {
         // Validation errors are safe to log
         console.error('Validation failed:', err.details);
     } else if (err instanceof ConnectionError) {
-        // Connection errors are sanitized
+        // one the application wrapped itself: a driver's error is not
+        // sanitized, and should not be logged as it is
         console.error('Database error:', err.message);
     }
 }
@@ -337,22 +339,21 @@ npm update
 ### Security Scanning
 
 Integrate security scanning in your CI pipeline. The workflow of this
-repository runs the audit of the runtime dependencies on every push:
+repository (`.github/workflows/ci.yml`) has an audit job that runs on
+every push; caminte has no runtime dependency, so it audits only those:
 
 ```yaml
-# .github/workflows/security.yml
-name: Security Scan
-
-on: [push, pull_request]
-
-jobs:
-  security:
+  audit:
+    name: Dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Run npm audit
-        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
 ```
+
+The development dependencies are what `npm audit` without `--omit=dev`
+looks at; Dependabot keeps them current and opens an alert for each advisory.
 
 ---
 

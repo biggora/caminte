@@ -19,6 +19,8 @@ most popular database formats.
 - **[Async/Await Examples](./docs/async-await-examples.md)** - The promise based API
 - **[Error Handling Guide](./docs/ERROR-HANDLING.md)** - Error handling patterns and custom error classes
 - **[Troubleshooting Guide](./TROUBLESHOOTING.md)** - Common issues and solutions
+- **[TypeScript definitions](./types/index.d.ts)** - `Schema`, models, the query builder; [the example](./examples/typescript/basic-usage.ts) uses them
+- **[Contributing](./CONTRIBUTING.md)** - How to install, test and lint the repository
 
 <table>
     <tr>
@@ -54,24 +56,29 @@ database in your project as well, for example
 
 ## Overview
 
-* [Command line interface](https://github.com/biggora/caminte#cli)
-* [Usage](https://github.com/biggora/caminte#usage)
+* [Usage](#usage) - define, validate, relate, query, promise or callback
+* [TypeScript](#typescript) - the type definitions and the query builder
+* [Running tests](#running-tests)
+* [Adapter Guide](./docs/adapters.md) - connecting to each database
+* [Configuration Reference](./docs/configuration.md) - model, validation and query options
+* [Error Handling Guide](./docs/ERROR-HANDLING.md)
+* [Troubleshooting Guide](./TROUBLESHOOTING.md)
+* [Migration Guide](./MIGRATION.md)
+
+On the wiki:
+
 * [Connecting to DB](https://github.com/biggora/caminte/wiki/Connecting-to-DB#connecting)
 * [Defining a Model](https://github.com/biggora/caminte/wiki/Defining-a-Model#define-model)
-* [Define Indices](https://github.com/biggora/caminte/wiki/Defining-a-Model#define-indices)
-* [Define Primary Keys](https://github.com/biggora/caminte/wiki/Defining-a-Model#define-primary-keys)
 * [Schema data types](https://github.com/biggora/caminte/wiki/Schema-data-types#types)
-* [Accessing a Model](https://github.com/biggora/caminte/wiki/Defining-a-Model#accessing-a-model)
-* [Setup Relationships](https://github.com/biggora/caminte/wiki/Setup-Relationships-&-Validations#setup-relationships)
-* [Setup Validations](https://github.com/biggora/caminte/wiki/Setup-Relationships-&-Validations#setup-validations)
 * [Common API methods](https://github.com/biggora/caminte/wiki/Common-API-methods#api)
-* [Define any Custom Method](https://github.com/biggora/caminte/wiki/Common-API-methods#custom)
-* [Query Interface](https://github.com/biggora/caminte/wiki/Query-Interface#queries)
 * [Middleware (Hooks)](https://github.com/biggora/caminte/wiki/Middleware#middleware)
 * [Object lifecycle](https://github.com/biggora/caminte/wiki/Object-lifecycle#lifecycle)
 * [Your own database adapter](https://github.com/biggora/caminte/wiki/Your-own-database-adapter#adapter)
-* [Running tests](https://github.com/biggora/caminte/wiki/Running-tests)
 
+The wiki was written for the releases of 2018 and before. Where it and the
+guides of this repository differ, the guides are the ones that describe
+this code: the validation of identifiers, the operators of a `where`, and
+the binary column of a `Blob` property are newer than the wiki.
 
 ## Online model creator
 
@@ -79,37 +86,24 @@ Create CaminteJS Models in few minutes with [online model creator](http://www.ca
 
 ## CLI
 
-Use the command line interface tool, `caminte`, to quickly create an models.
-
-    $ npm install caminte-cli -g
-    
-Create structure:
+The command line tool `caminte` creates the structure of a project, models
+and routes (`npm install caminte-cli -g`):
 
     $ caminte -i -a mysql
-    
-Create model:
 
     $ caminte -m User active:int name email password note:text created:date
-    # with tests  
     $ caminte -t -m User active:int name email password note:text created:date
-    
-Create Tables:
-
-    After created models, you can enable env `AUTOUPDATE` to true, when app initialize, this try create tables structures on database.
-    
-Create model and routes:
 
     $ caminte -c Post published:bool title content:text created:date
-    # with tests    
     $ caminte -t -c User active:int name email password note:text created:date
-    
-    
-Create model and routes from SQL dump:
 
     $ caminte -d dumpfile.sql
-    
-[caminte-cli more details.](https://github.com/biggora/caminte-cli)
 
+`caminte -i` writes a `models.js` loader next to the models. An
+application that starts with `AUTOUPDATE` set calls `schema.autoupdate()`,
+which creates the tables of its models and brings existing ones up to date.
+
+[caminte-cli more details.](https://github.com/biggora/caminte-cli)
 
 ## Usage
 
@@ -138,10 +132,11 @@ var User = schema.define('User', {
     gender:     { type: schema.String,  limit: 10 }
 });
 
-// setup hooks
-Post.afterUpdate = function (next) {
+// setup hooks: a hook that saves the instance would run again on every
+// save, without end. `beforeSave` runs on save() of a new record and of
+// an existing one; what is written is taken from the instance after it
+Post.beforeSave = function (next) {
     this.updated = new Date();
-    this.save();
     next();
 };
 
@@ -189,14 +184,15 @@ new Post
 Post.create(cb);
 // all posts
 Post.all(cb)
-// all posts by user
-Post.all({where: {userId: user.id}, order: 'id', limit: 10, skip: 20});
+// all posts by user: with no callback and a condition, `all` answers
+// the query builder, which runs on `await` or on `.all(cb)`
+Post.all({where: {userId: user.id}, order: 'id', limit: 10, skip: 20}, cb);
 // the same as prev
 user.posts(cb)
-// get one latest post
-Post.findOne({where: {published: true}, order: 'date DESC'}, cb);
+// one latest published post
+Post.findOne({where: {published: true}, order: 'created DESC'}, cb);
 // same as new Post({userId: user.id});
-user.posts.build
+user.posts.build({title: 'Hello'})
 // save as Post.create({userId: user.id}, cb);
 user.posts.create(cb)
 // find instance by id
@@ -205,10 +201,14 @@ User.findById(1, cb)
 User.count(cb)
 // with a condition, given as it is or inside a where
 User.count({ active: true }, cb)
+// a scope on the model: Post.active(cb), or with a condition of its own
+Post.active({ where: { title: 'Hello' } }, cb)
 // destroy instance
 user.destroy(cb);
-// destroy all instances
+// destroy all instances of the model
 User.destroyAll(cb);
+// destroy the instances that match a condition
+User.remove({ active: false }, cb);
 
 // models also accessible in schema:
 schema.models.User;
@@ -224,6 +224,50 @@ Post.count({published: true}, cb);   // a condition can be given as it is
 ```
 
 `or` is supported by every adapter except redis, rethinkdb and riak.
+
+Every method that takes a callback returns a promise without one, so the
+same calls read with `async`/`await`:
+
+```javascript
+const post = await Post.create({ title: 'Hello', userId: user.id });
+const posts = await Post.all({ where: { published: true }, order: 'id DESC' });
+const n = await Post.count({ published: true });
+```
+
+The adapters, the settings each of them takes, the types of a property,
+the validations and the operators of a `where` are in
+[docs/adapters.md](./docs/adapters.md) and
+[docs/configuration.md](./docs/configuration.md).
+
+## TypeScript
+
+The package ships type definitions (`types/index.d.ts`). A model declared
+with a generics parameter gives typed instances:
+
+```typescript
+import { Schema, TypedModelInstance } from 'caminte';
+
+interface UserProps {
+  name: string;
+  email: string;
+}
+
+const schema = new Schema('memory');
+const User = schema.define<UserProps>('User', {
+  name: { type: String, limit: 255 },
+  email: { type: String, index: true }
+});
+
+const user: TypedModelInstance<UserProps> = await User.create({ name: 'Alex', email: 'a@example.org' });
+const found: TypedModelInstance<UserProps> | null = await User.findOne({ where: { name: 'Alex' } });
+// the query builder: `all()`, `find()`, `findOne()` and `remove()` with no argument
+const adults: TypedModelInstance<UserProps>[] = await User.find().where('name', 'Alex').limit(5);
+```
+
+`examples/typescript/basic-usage.ts` is a complete program;
+`npx tsx examples/typescript/basic-usage.ts` runs it. `Model.query(sql)` is
+not the query builder: it runs a raw statement through the adapter, and
+answers with an `AdapterError` where the adapter has none.
 
 ## Running tests
 
@@ -313,7 +357,3 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - Visit the [CaminteJS](http://www.camintejs.com) home page.
 - Follow [@biggora](https://twitter.com/#!/biggora) on Twitter for updates.
 - Report issues on the [github issues](https://github.com/biggora/caminte/issues) page.
-
-[![Analytics](https://ga-beacon.appspot.com/UA-22788134-5/caminte/readme)](https://github.com/igrigorik/ga-beacon) 
-[![Bitdeli Badge](https://d2weczhvl823v0.cloudfront.net/biggora/caminte/trend.png)](https://bitdeli.com/free "Bitdeli Badge")
-

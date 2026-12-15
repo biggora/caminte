@@ -1,9 +1,12 @@
 # CaminteJS Database Adapter Guide
 
-CaminteJS supports 16+ database adapters through a unified API. This guide covers configuration and usage specifics for each adapter.
+CaminteJS reaches each database through an adapter with one common API.
+This guide covers how to connect to each of them, and what is specific to
+it. The options are listed in [configuration.md](./configuration.md).
 
 ## Table of Contents
 
+- [What every adapter has](#what-every-adapter-has)
 - [Memory (Testing)](#memory)
 - [MySQL / MariaDB](#mysql--mariadb)
 - [PostgreSQL](#postgresql)
@@ -21,12 +24,44 @@ CaminteJS supports 16+ database adapters through a unified API. This guide cover
 - [Couchbase](#couchbase)
 - [Riak](#riak)
 - [HTTP](#http)
+- [Common Patterns](#common-patterns)
+
+---
+
+## What every adapter has
+
+The models, the validations, the hooks, the conditions of a `where` and
+the promise-or-callback of every method are the same on every adapter.
+What differs is what the database can do:
+
+| Adapter | `autoupdate()` | `automigrate()` | `isActual()` | Transactions | Raw `Model.query()` |
+|---------|----------------|-----------------|--------------|--------------|---------------------|
+| memory, http, riak | nothing | nothing | - | - | - |
+| redis | nothing | nothing | - | - | - |
+| mongodb, mongoose | indexes | nothing | - | - | - |
+| sqlite3, mysql, mariadb, postgres | tables and indexes | drops and recreates the tables | yes | MySQL and MariaDB | yes |
+| firebird | tables | drops and recreates the tables | - | - | yes |
+| cassandra | tables | - | yes | - | yes |
+| arango | collections and indexes | drops and recreates the collections | - | - | - |
+| neo4j | a uniqueness constraint per model | nothing | - | - | - |
+| nano | the design document of every model | nothing | - | - | - |
+| rethinkdb | tables and indexes | the same as `autoupdate()`: nothing is dropped | yes | - | - |
+| tingodb | indexes | nothing | - | - | - |
+| couchbase | the primary index of the bucket | deletes every document of the bucket | - | - | - |
+
+`Model.update(filter, data)` exists on every adapter but memory, http and
+riak. `Model.ensureIndex(fields, params)` on mysql, sqlite3, mongodb,
+arango, cassandra, neo4j, rethinkdb and tingodb.
+
+A driver that is not installed makes `new Schema(name, settings)` throw
+before anything else happens.
 
 ---
 
 ## Memory
 
-In-memory adapter for testing and prototyping. Data is lost when the process exits.
+Keeps the records in the process. It is made for tests: the data is gone
+when the process ends.
 
 **Installation:** Built-in, no additional packages needed.
 
@@ -35,21 +70,20 @@ const schema = new Schema('memory');
 ```
 
 **Features:**
-- Zero configuration
-- Full CRUD support
-- Suitable for unit tests
-- No persistence
+- No configuration
+- The same conditions, `or`, `limit`, `skip` and `order` as the SQL adapters
+- No connection to wait for
 
 **Notes:**
-- Data resets on process restart
-- No limit/offset support in query chains (use params instead)
-- Ideal for CI/CD test pipelines
+- Nothing is stored: `autoupdate()` and `automigrate()` do nothing
+- `Model.update()` and the raw `Model.query()` are not there; they answer with an `AdapterError`
 
 ---
 
 ## MySQL / MariaDB
 
-Full-featured MySQL/MariaDB adapter with connection pooling and prepared statements.
+The adapter of MySQL and of MariaDB, on the `mysql2` driver. It is the
+only one with transactions.
 
 **Installation:**
 ```bash
@@ -64,35 +98,36 @@ const schema = new Schema('mysql', {
   username: 'root',
   password: '',
   database: 'myapp',
-  pool: true,              // Enable connection pooling
-  connectionLimit: 10,     // Max pool connections
-  charset: 'utf8mb4'       // Recommended for emoji support
+  pool: true,              // a pool of connections
+  connectionLimit: 10
 });
 ```
 
-**Environment variables:**
-```bash
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_USER=root
-DB_PASS=secret
-DB_NAME=myapp
-```
-
 **Features:**
-- Parameterized queries (SQL injection prevention)
-- Connection pooling via `mysql2`
-- Auto-migration and auto-update
-- Transaction support (`schema.begin`, `schema.commit`, `schema.rollback`)
-- Index management
+- Values are bound parameters
+- A pool of connections (`pool`, `connectionLimit`, `queueLimit`, `waitForConnections`) or one connection
+- The database is created when it is missing
+- `automigrate()` and `autoupdate()`; `isActual()` says whether the tables match the models
+- Indexes: `index` and `unique` on a property, `indexes` in the settings of a model, `Model.ensureIndex()`
+- Transactions: `schema.begin()`, `schema.commit()`, `schema.rollback()`
+- A raw statement: `Model.query(sql)`
 
-**MariaDB:** Use the same `mysql` adapter. MariaDB is wire-compatible with MySQL.
+**Notes:**
+- The settings of the driver itself (`charset`, `timezone`, ...) are not
+  read by the adapter; it passes `host`, `port`, `user`, `password` and
+  `debug` to `mysql2`.
+- `autoReconnect` (off by default) sends a `SELECT 1+1` every
+  `acquireTimeout` milliseconds (10000). A connection the server lost is
+  reopened with or without it.
+- A unique property is one named `UNIQUE` index. A table that caminte
+  0.4.1 left, with the column declared `UNIQUE` as well, is left alone.
+- A `Blob` property is a `BLOB` column: 65535 bytes at the most.
+
+MariaDB uses the same adapter: `new Schema('mariadb', settings)`.
 
 ---
 
 ## PostgreSQL
-
-PostgreSQL adapter with parameterized queries and advanced type support.
 
 **Installation:**
 ```bash
@@ -104,11 +139,10 @@ npm install pg
 const schema = new Schema('postgres', {
   host: '127.0.0.1',
   port: 5432,
-  username: 'postgres',
+  username: 'postgres',    // needed to create a missing database
   password: '',
   database: 'myapp',
-  pool: true,
-  ssl: false               // Set to true for SSL connections
+  ssl: false
 });
 ```
 
@@ -120,18 +154,27 @@ const schema = new Schema('postgres', {
 ```
 
 **Features:**
-- Parameterized queries
-- Connection pooling via `pg`
-- Auto-migration and auto-update
-- Transaction support
-- JSON/JSONB field support
-- Array field support
+- Values are bound parameters (`$1`, `$2`, ...)
+- The database is created when it is missing
+- `automigrate()` and `autoupdate()`; `isActual()`
+- A `JSON` property is a `json` column; a `Blob` property is `bytea`
+- A raw statement: `Model.query(sql)`
+
+**Notes:**
+- One `pg.Client` serves the whole schema; there is no connection pool.
+- A missing database is created only when the schema has a valid
+  `username`; without one the adapter connects as the user of the
+  operating system, and the database has to exist.
+- The `id` caminte makes is a `SERIAL` column.
+- `autoupdate()` changes a text column of caminte 0.4.1 into the `bytea`
+  column of a `Blob` property, and keeps the rows: each value becomes the
+  bytes in UTF-8 of what it held.
 
 ---
 
 ## SQLite3
 
-Lightweight file-based database. Perfect for development, embedded apps, and small deployments.
+A file, or memory. It needs no server.
 
 **Installation:**
 ```bash
@@ -150,25 +193,32 @@ const schema = new Schema('sqlite3', {
 const schema = new Schema('sqlite3', {
   database: ':memory:'
 });
+const User = schema.define('User', { name: String });   // right after the schema
 ```
 
 **Features:**
-- Zero-configuration setup
-- File-based storage
-- Parameterized queries
-- Auto-migration and auto-update
-- No separate server process needed
+- Values are bound parameters
+- `automigrate()` and `autoupdate()`; `isActual()`
+- Indexes as on MySQL
+- A raw statement: `Model.query(sql)`
 
 **Notes:**
-- Single-writer limitation (use WAL mode for better concurrency)
-- No connection pooling (single connection)
-- File must be writable by the application
+- With `':memory:'` the adapter creates the tables when it connects, so
+  the models have to be defined right after the schema.
+- One connection serves the whole schema.
+- A unique property is one named unique index, as on MySQL and MariaDB.
+  A table that has two of them is left alone.
+- A `Blob` property keeps the value as it is given: a string is stored as
+  text and comes back as a string, a Buffer as bytes.
+- When `autoupdate()` has to rebuild a table (a column changed its type
+  or its default, or one was dropped), the rebuilt table gets its indexes
+  at once.
 
 ---
 
 ## MongoDB
 
-Document store adapter using the official MongoDB Node.js driver v7.
+The official MongoDB driver.
 
 **Installation:**
 ```bash
@@ -198,27 +248,27 @@ const schema = new Schema('mongodb', {
   port: 27017,
   database: 'myapp',
   username: 'admin',
-  password: 'secret',
-  authSource: 'admin'
+  password: 'secret'
 });
 ```
 
 **Features:**
-- Native ObjectId support
-- Regex queries
-- Index management via `ensureIndex()`
-- No schema migration needed (schemaless)
-- TTL index support
+- `ObjectId` ids; the class is `schema.ObjectId`
+- An index for every property with `index` or `unique`, made when the model is defined; `Model.ensureIndex(fields, params)` hands `params` to the driver's `createIndex` (a `expireAfterSeconds` makes a TTL index)
+- `or` conditions and regular expressions
 
 **Notes:**
-- Uses MongoDB driver v7 (modern async API)
-- Model names become collection names (lowercased)
+- A model is the collection of its own name, or the one its settings name
+  (`collection`). The name is not changed: `User` is the collection `User`.
+- There are no tables to bring up to date: `autoupdate()` does nothing.
+
+`mongo` is another name of the adapter.
 
 ---
 
 ## Redis
 
-Key-value store adapter for Redis. Stores model instances as JSON strings.
+Stores a record as a hash, and the ids of a model in a set.
 
 **Installation:**
 ```bash
@@ -236,23 +286,23 @@ const schema = new Schema('redis', {
 ```
 
 **Features:**
-- Fast read/write operations
-- Key-based lookups by ID
+- Fast reads and writes by id
 - A `where` is evaluated on the records the adapter reads
-- Suitable for caching layers
 
 **Notes:**
-- Uses Redis v4+ client (async API)
-- Limited query capabilities: the keys of a `where` are combined with AND, `or` is not supported, and there is no JOIN
-- Best for simple key-value lookups and caching
-- All data stored as JSON strings
+- The adapter is written for redis v4 and later; `options` are merged into
+  the options of `redis.createClient()`, a `url` is given to it as it is
+- The keys of a `where` are combined with AND; `or` is not supported, and
+  there is no `JOIN`
 - The adapter has no setting for a time to live; the client is `schema.client`
+- `destroyAll()` of a model removes the keys of that model in the database
+  it is connected to
 
 ---
 
 ## Neo4j
 
-Graph database adapter for Neo4j.
+A node per record, a label per model.
 
 **Installation:**
 ```bash
@@ -271,24 +321,23 @@ const schema = new Schema('neo4j', {
 ```
 
 **Features:**
-- Node-based storage (each record is a node)
-- Label-based model mapping
-- Cypher query support
-- Relationship traversal
-
-**Notes:**
-- Models map to Neo4j labels
-- Relationships modeled via CaminteJS `hasMany`/`belongsTo`
 - Labels, relationship types and property names are validated and quoted; values are parameters
 - An unknown `where` operator is refused with `Unsupported where operator "..."`
 - `like` is a case-insensitive regular expression
-- `or` conditions are supported
+- `or` conditions
+- `autoupdate()` creates a uniqueness constraint on `_id` for every model
+- Relationships: a model gets `createRelationshipTo(id1, id2, type, data, cb)`,
+  `createRelationshipFrom`, `ensureRelationshipTo`, `relationshipExists(from, to, type, direction, cb)`,
+  and `setupCypherQuery(name, query, rowHandler)` for a Cypher statement of its own
+
+**Notes:**
+- The adapter is connected once the driver is created; a server that
+  does not answer shows on the first query, not on `new Schema(...)`
+- Every query runs in a session of its own, which is closed afterwards
 
 ---
 
 ## RethinkDB
-
-Real-time document database adapter.
 
 **Installation:**
 ```bash
@@ -305,24 +354,26 @@ const schema = new Schema('rethinkdb', {
 ```
 
 **Features:**
-- Real-time change feeds
-- Table auto-creation
-- Index management
-- JSON document storage
+- The database is created when it is missing
+- `autoupdate()` creates the tables and the indexes; `isActual()`.
+  `automigrate()` does the same: it drops nothing, whatever its comment says
+- A pool of connections (`poolMax`, `poolMin`)
 
 **Notes:**
 - `or` conditions are not supported
+- A user name and a password read from `url` do not reach the server: the
+  adapter connects with the host and the port alone
 
 ---
 
 ## CouchDB (Nano)
 
-CouchDB adapter using the Nano client library.
-
 **Installation:**
 ```bash
 npm install nano
 ```
+
+The adapter is written for nano 10, the last version with a callback API.
 
 **Configuration:**
 ```javascript
@@ -334,20 +385,20 @@ const schema = new Schema('nano', {
 ```
 
 **Features:**
-- Document-based storage
-- View-based queries
-- Conflict resolution
-- Replication support
+- A document per record, with a view per model
+- `or` conditions
+- The database is created when it is missing
 
 **Notes:**
-- Call `schema.autoupdate()` before the first query: it writes the design document every model needs for its queries
-- The database is created when the schema connects; `schema.autoupdate()` waits for that connection
+- Call `schema.autoupdate()` before the first query: it writes the design
+  document every model needs for its queries. Without it the adapter tries
+  to write the document when the model is defined, and that request can
+  come too early.
+- `couchdb` and `couch` are other names of the adapter.
 
 ---
 
 ## Cassandra
-
-Apache Cassandra distributed database adapter.
 
 **Installation:**
 ```bash
@@ -357,24 +408,28 @@ npm install cassandra-driver
 **Configuration:**
 ```javascript
 const schema = new Schema('cassandra', {
-  host: '127.0.0.1',
+  host: '127.0.0.1',       // or an array of contact points
   port: 9042,
-  database: 'myapp'       // keyspace name
+  database: 'myapp',       // keyspace
+  localDataCenter: 'datacenter1'
 });
 ```
 
 **Features:**
-- Distributed, highly available
-- CQL (Cassandra Query Language) support
-- Partition key and clustering key support
-- Counter columns
-- TimeUUID support
+- CQL with bound values
+- The keyspace is created when it is missing (`replicationFactor`, 1 by default)
+- `autoupdate()` creates the tables; `isActual()`
+- Counter columns and TimeUUID ids: a model that names no primary key gets `id timeuuid PRIMARY KEY`
+- A raw statement: `Model.query(cql)`
+
+**Notes:**
+- An unknown `where` operator is refused with `Unsupported where operator "..."`.
+  CQL has no counterpart of `ne` and `nin` on some column types: the
+  adapter filters such a condition on the rows it reads.
 
 ---
 
 ## ArangoDB
-
-Multi-model database adapter (document, graph, key-value).
 
 **Installation:**
 ```bash
@@ -400,25 +455,23 @@ const fromSettings = new Schema('arango', {
 ```
 
 **Features:**
-- Document and graph storage
-- AQL query support
-- Collection auto-creation
-- Index management
+- AQL with bound values
+- `autoupdate()` creates the collections and the indexes; `automigrate()`
+  drops and recreates the collections
 - `or` conditions
 
 **Notes:**
 - The user name and the password are handed to the driver as its `auth` option; the URL given to arangojs never carries them
 - Without a `url`, `host` defaults to `localhost`, `port` to 8529 and `database` to `test`
-- Collection and property names are validated and quoted; values are bound parameters
+- Collection and property names are validated and quoted
 - An unknown `where` operator is refused with `Unsupported where operator "..."`
 - A document id that cannot be a document key is refused
-- The database is created when it is missing
+- The database is created when it is missing; several schemas created
+  together on one server take turns to create it
 
 ---
 
 ## Firebird
-
-Firebird SQL database adapter.
 
 **Installation:**
 ```bash
@@ -437,18 +490,28 @@ const schema = new Schema('firebird', {
 ```
 
 **Features:**
-- Parameterized queries
-- Auto-migration
+- Values are bound parameters
+- The database file is attached to, or created
+- `automigrate()` and `autoupdate()`
+- A raw statement: `Model.query(sql)`
 
 **Notes:**
 - The adapter was verified with node-firebird 1.1.9 and 2.27.1
-- A statement runs on a connection of its own: the driver does not support concurrent operations on one connection
+- A statement runs on a connection of its own: the driver does not
+  support concurrent operations on one connection. `pool` gives a number
+  of connections to use.
+- The types are coarser than elsewhere: `String` is a `Varchar`, `Number`
+  a `Double precision`, `Date` a `Timestamp`, `Boolean` a `Smallint`, and
+  every other type a `Blob sub_type 1`. The `id` caminte makes comes from
+  a generator and a trigger of the table.
+- `firebird` keeps its integer `id` even when a model declares `id` as a
+  primary key of another type.
 
 ---
 
 ## Mongoose
 
-MongoDB adapter via Mongoose ODM (alternative to direct MongoDB driver).
+MongoDB through Mongoose, for a project that already uses it.
 
 **Installation:**
 ```bash
@@ -465,15 +528,19 @@ const schema = new Schema('mongoose', {
 ```
 
 **Notes:**
-- Uses Mongoose's schema system internally
-- Better for projects already using Mongoose
-- Supports Mongoose middleware/plugins
+- `url` is built from `host`, `port`, `username`, `password` and
+  `database` when it is not given; `rs` makes the adapter use a
+  connection of its own (`createConnection`) instead of the default one
+- `or` conditions; an empty `or` matches nothing
+- A property with `index` is declared indexed in the Mongoose schema, and
+  Mongoose builds the index
 
 ---
 
 ## TingoDB
 
-Embedded MongoDB-compatible database (deprecated).
+An embedded database with the API of MongoDB. The project is not
+maintained any more; SQLite3 is the embedded database to prefer.
 
 **Installation:**
 ```bash
@@ -483,21 +550,19 @@ npm install tingodb
 **Configuration:**
 ```javascript
 const schema = new Schema('tingodb', {
-  database: './data/tingo'
+  database: './data/tingo'   // the directory has to exist
 });
 ```
 
 **Notes:**
-- MongoDB-compatible API
-- File-based storage
 - No separate server needed
-- Project is deprecated; consider SQLite3 for embedded use
+- `autoupdate()` creates the indexes
+- The adapter is not covered by the integration suite: the driver is not
+  installed with the repository
 
 ---
 
 ## Couchbase
-
-Couchbase NoSQL database adapter.
 
 **Installation:**
 ```bash
@@ -519,6 +584,9 @@ const schema = new Schema('couchbase', {
 - Documents in a bucket, queried with SQL++ and bound values
 - Operators: `gt`, `gte`, `lt`, `lte`, `ne`, `neq`, `in`, `inq`, `nin`, `between`, `regex`, `like`, `nlike`
 - `or` conditions
+- `autoupdate()` makes sure the primary index of the bucket exists;
+  `automigrate()` deletes every document of the bucket first. Neither
+  makes an index of a property: the primary index is what a query needs
 
 **Notes:**
 - The bucket has to exist; the adapter needs the data, query and index services
@@ -529,38 +597,51 @@ const schema = new Schema('couchbase', {
 
 ## Riak
 
-Riak KV distributed database adapter (deprecated).
+Riak KV through `riak-js`. The driver is not maintained; consider a
+maintained database.
 
 **Installation:**
 ```bash
 npm install riak-js
 ```
 
+**Configuration:**
+```javascript
+const schema = new Schema('riak', {
+  host: '127.0.0.1',
+  port: 8098
+});
+```
+
 **Notes:**
-- `riak-js` package is unmaintained
-- Consider migrating to a maintained alternative
 - `or` conditions are not supported
-- The adapter is not covered by the integration suite: the driver is not installed with the repository
+- `Model.update()` is not there
+- The adapter is not covered by the integration suite: the driver is not
+  installed with the repository
 
 ---
 
 ## HTTP
 
-HTTP adapter for connecting to remote CaminteJS-based REST APIs.
+An adapter for a browser: it talks to the REST API of an application made
+with caminte-generator, through jQuery (`$.get`, `$.post`). It does not
+run in Node.js.
 
-**Configuration:**
+**Configuration:** the schema takes no settings. Every model names the
+URL of its resource:
+
 ```javascript
-const schema = new Schema('http', {
-  host: 'api.example.com',
-  port: 443,
-  ssl: true
+const schema = new Schema('http');
+const User = schema.define('User', { name: String }, {
+  restPath: '/api/users'
 });
 ```
 
 **Notes:**
-- Maps CRUD operations to HTTP verbs (GET, POST, PUT, DELETE)
-- Useful for microservice architectures
-- Requires a CaminteJS-compatible REST endpoint
+- `create`, `save`, `findById`, `exists`, `all`, `updateAttributes` and
+  `updateOrCreate` are requests to that URL
+- `destroy` only forgets the record; `destroyAll()` and `count()` answer `Not supported`
+- The adapter is not covered by an integration suite: it needs a browser
 
 ---
 
@@ -579,6 +660,11 @@ schema.autoupdate(function (err) {
   console.log('Tables updated');
 });
 ```
+
+Both wait for the connection of the schema. A failed connection, a failed
+`ALTER TABLE` or a failed index is reported as an error: on MySQL, MariaDB,
+sqlite3 and PostgreSQL it used to come back as `Table ... already exists`,
+or not at all.
 
 ### Where conditions
 
@@ -602,7 +688,8 @@ identifier or a property of the model.
 
 ### Transactions (MySQL and MariaDB only)
 
-Only the MySQL adapter has `begin`, `commit` and `rollback`:
+Only the MySQL adapter has `begin`, `commit` and `rollback`. Elsewhere the
+three answer with an `AdapterError`.
 
 ```javascript
 schema.begin(null, function (err) {
@@ -627,12 +714,21 @@ schema.on('connected', function () {
   console.log('Database connected');
 });
 
+// always emitted when the connection failed; every call that waited for
+// the connection is rejected with the same error
+schema.on('connectionError', function (err) {
+  console.error('Connection failed:', err);
+});
+
+// emitted as well, but only when somebody listens: without a listener
+// the adapter logs the error itself, with the credentials taken out
 schema.on('error', function (err) {
   console.error('Database error:', err);
 });
 
-schema.on('log', function (sql, duration) {
-  console.log(sql, '(' + duration + 'ms)');
+// sqlite3 and PostgreSQL: every statement, and the time it started
+schema.on('log', function (sql, start) {
+  console.log(sql, '(' + (Date.now() - start) + 'ms)');
 });
 ```
 
@@ -646,3 +742,7 @@ process.on('SIGTERM', function () {
   });
 });
 ```
+
+`schema.disconnect()` closes the client of the adapters that have one
+(mysql, postgres, sqlite3, firebird, mongodb, mongoose, redis, neo4j,
+cassandra, couchbase, rethinkdb, tingodb) and does nothing on the others.
