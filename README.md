@@ -1,13 +1,13 @@
 [![CI](https://github.com/biggora/caminte/actions/workflows/ci.yml/badge.svg)](https://github.com/biggora/caminte/actions/workflows/ci.yml)
-[![NPM version](https://badge.fury.io/js/caminte.svg)](http://badge.fury.io/js/caminte)
+[![NPM version](https://badge.fury.io/js/caminte.svg)](https://www.npmjs.com/package/caminte)
 ## About CaminteJS
 
 CaminteJS is cross-db ORM for nodejs, providing common interface to access
 most popular database formats.
 
 #### CaminteJS adapters:
-    memory, redis, sqlite3, mysql (and mariadb), postgres, firebird, mongodb, mongoose, tingodb,
-    couchdb (nano), neo4j, arango (arangodb), cassandra, couchbase, rethinkdb, riak, http
+    memory, mysql, mariadb, postgres, sqlite3, firebird, mongodb, mongoose, redis,
+    couchdb (nano), couchbase, rethinkdb, neo4j, arango (arangodb), cassandra, tingodb, riak, http
 
 ### Documentation
 
@@ -316,10 +316,15 @@ Now all common logic described in `./lib/*.js`, and database-specific stuff in `
 
 If you have found a bug please write unit test, and make sure all other tests still pass before pushing code to repo.
 
-## Recommend extensions
+## CaminteJS Ecosystem
 
-- [TrinteJS - Javascrpt MVC Framework for Node.JS](http://www.trintejs.com/)
-- [Cross-db Session Storage for ExpressJS](https://github.com/biggora/connect-caminte)
+- [caminte-cli](https://github.com/biggora/caminte-cli) - CLI scaffolding tool for models, routes, tests and OpenAPI
+- [caminte-generator](https://github.com/biggora/caminte-generator) - RESTful Express 5 application generator
+- [connect-caminte](https://github.com/biggora/connect-caminte) - Cross-db session store for Connect and Express
+
+## Recommended extensions
+
+- [TrinteJS - JavaScript MVC Framework for Node.JS](http://www.trintejs.com/)
 - [MongoDB Session Storage for ExpressJS](https://github.com/biggora/express-mongodb)
 - [Middleware exposing user-agent for NodeJS](https://github.com/biggora/express-useragent)
 - [Uploading files middleware for NodeJS](https://github.com/biggora/express-uploader)
