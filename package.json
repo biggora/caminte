@@ -172,7 +172,7 @@
         "rethinkdb": "^2.4.0",
         "should": "^13.2.1",
         "sqlite3": "^6.0.1",
-        "ts-node": "^10.9.2",
+        "tsx": "^4.23.16",
         "typescript": "^7.0.2"
     },
     "overrides": {

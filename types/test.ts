@@ -114,8 +114,8 @@ async function examples() {
   // Update multiple
   await User.update({ where: { active: false } }, { active: true });
 
-  // Query builder
-  const results: ModelInstance[] = await User.query()
+  // Query builder: all() with no argument answers with it
+  const results: ModelInstance[] = await User.all()
     .where('active', true)
     .gt('age', 18)
     .order('name', 'ASC')
@@ -124,9 +124,17 @@ async function examples() {
     .all();
 
   // Query builder - thenable
-  const results2: ModelInstance[] = await User.query()
+  const results2: ModelInstance[] = await User.find()
     .where('active', true)
     .limit(5);
+
+  // The builder of findOne() and the one of remove()
+  const first: ModelInstance | null = await User.findOne().where('active', true).findOne();
+  await User.remove().where('active', false).remove();
+
+  // A raw query, through the adapter
+  const raw: any = await User.query('SELECT 1');
+  User.query('SELECT 1', (err: Error | null | undefined, rows: any) => void (err || rows));
 
   // Instance methods
   const newUser = new User({ name: 'Bob' });

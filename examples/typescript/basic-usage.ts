@@ -4,7 +4,8 @@
  * This example demonstrates how to use CaminteJS with TypeScript,
  * including typed models with generics, queries, validations, and relationships.
  *
- * Run: npx ts-node examples/typescript/basic-usage.ts
+ * Run: npx tsx examples/typescript/basic-usage.ts
+ *      (`npm run check:types` checks the types of this file as well)
  */
 import { Schema, ModelConstructor, TypedModelInstance, Filter } from '../../';
 
@@ -224,8 +225,8 @@ async function main(): Promise<void> {
   // --- QUERY BUILDER ---
   console.log('\n--- Query Builder ---');
 
-  // query() returns Query<TypedModelInstance<UserProps>>
-  const query = User.query()
+  // find() with no argument returns the query builder: Query<TypedModelInstance<UserProps>>
+  const query = User.find()
     .where('active', true)
     .order('name', 'ASC')
     .limit(5);

@@ -66,6 +66,10 @@ jobs:
       - name: Run the SQLite suite
         run: npm run test:sqlite
 
+      # the TypeScript example is the one program that uses the types and runs
+      - name: Run the TypeScript example
+        run: npx tsx examples/typescript/basic-usage.ts
+
       - name: Upload coverage to Codecov
         if: matrix.node-version == '20.x'
         uses: codecov/codecov-action@v7

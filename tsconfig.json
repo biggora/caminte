@@ -30,7 +30,8 @@
   },
   "include": [
     "types/**/*.d.ts",
-    "types/**/*.ts"
+    "types/**/*.ts",
+    "examples/**/*.ts"
   ],
   "exclude": [
     "node_modules",

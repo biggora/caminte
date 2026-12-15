@@ -635,24 +635,30 @@ export interface ModelConstructor<T extends Record<string, any> = Record<string,
   exists(id: any, callback?: Callback<boolean>): Promise<boolean>;
 
   /**
-   * Find all records matching filter
+   * Find all records matching filter. With no argument it answers with the
+   * query builder instead: `Model.all().where('active', true).limit(10)`,
+   * run with `.all()`.
    */
-  all(params?: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
+  all(): Query<TypedModelInstance<T>>;
+  all(params: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
 
   /**
    * Alias for all()
    */
-  exec(params?: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
+  exec(): Query<TypedModelInstance<T>>;
+  exec(params: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
 
   /**
    * Alias for all()
    */
-  run(params?: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
+  run(): Query<TypedModelInstance<T>>;
+  run(params: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
 
   /**
    * Alias for all()
    */
-  find(params?: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
+  find(): Query<TypedModelInstance<T>>;
+  find(params: Filter | Callback<TypedModelInstance<T>[]>, callback?: Callback<TypedModelInstance<T>[]>): Promise<TypedModelInstance<T>[]>;
 
   /**
    * Find a single record by ID
@@ -660,9 +666,11 @@ export interface ModelConstructor<T extends Record<string, any> = Record<string,
   findById(id: any, callback?: Callback<TypedModelInstance<T> | null>): Promise<TypedModelInstance<T> | null>;
 
   /**
-   * Find one record matching filter
+   * Find one record matching filter. With no argument it answers with the
+   * query builder, run with `.findOne()`.
    */
-  findOne(params?: Filter | Callback<TypedModelInstance<T> | null>, callback?: Callback<TypedModelInstance<T> | null>): Promise<TypedModelInstance<T> | null>;
+  findOne(): Query<TypedModelInstance<T>>;
+  findOne(params: Filter | Callback<TypedModelInstance<T> | null>, callback?: Callback<TypedModelInstance<T> | null>): Promise<TypedModelInstance<T> | null>;
 
   /**
    * Destroy all records
@@ -680,8 +688,10 @@ export interface ModelConstructor<T extends Record<string, any> = Record<string,
   count(params?: WhereClause | Callback<number>, callback?: Callback<number>): Promise<number>;
 
   /**
-   * Remove records matching filter
+   * Remove records matching filter. With no argument it answers with the
+   * query builder, run with `.remove()`.
    */
+  remove(): Query<never>;
   remove(params: Filter, callback?: VoidCallback): Promise<void>;
 
   /**
@@ -691,9 +701,13 @@ export interface ModelConstructor<T extends Record<string, any> = Record<string,
   update(filter: Filter | object, data: Partial<T>, options?: object | Callback<{ affected: number }>, callback?: Callback<{ affected: number }>): Promise<{ affected: number }>;
 
   /**
-   * Create a chainable query builder
+   * Run a raw query through the adapter: the SQL adapters give the statement
+   * to the database as it is. The promise is rejected with an `AdapterError`
+   * when the adapter has no `query`, as the memory adapter has not. The
+   * query builder is what `all()`, `find()` and `findOne()` answer with when
+   * they get no argument.
    */
-  query(data?: object, callback?: Callback): Query<TypedModelInstance<T>>;
+  query(sql: string, callback?: Callback<any>): Promise<any>;
 
   /**
    * Ensure index on fields

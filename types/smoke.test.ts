@@ -70,9 +70,12 @@ async function records(): Promise<void> {
     await User.destroyById(1);
     await User.destroyAll();
 
-    const query: Query<TypedModelInstance<UserProps>> = User.query();
+    const query: Query<TypedModelInstance<UserProps>> = User.find();
     const queryOrder: Query<TypedModelInstance<UserProps>> = query.where('age').gt(1).order('id', 'DESC').limit(2);
     const viaQuery: TypedModelInstance<UserProps>[] = await queryOrder.exec();
+
+    // `query()` is a raw query through the adapter, not the builder
+    const raw: any = await User.query('SELECT 1');
 
     const valid: boolean = await created.isValid();
     created.isValid((isValid: boolean) => void isValid);
