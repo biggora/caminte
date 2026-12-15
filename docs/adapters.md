@@ -49,7 +49,7 @@ What differs is what the database can do:
 | tingodb | indexes | nothing | - | - | - |
 | couchbase | the primary index of the bucket | deletes every document of the bucket | - | - | - |
 
-`Model.update(filter, data)` exists on every adapter but memory, http and
+`Model.update(filter, data)` exists on every adapter but http and
 riak. `Model.ensureIndex(fields, params)` on mysql, sqlite3, mongodb,
 arango, cassandra, neo4j, rethinkdb and tingodb.
 
@@ -76,7 +76,7 @@ const schema = new Schema('memory');
 
 **Notes:**
 - Nothing is stored: `autoupdate()` and `automigrate()` do nothing
-- `Model.update()` and the raw `Model.query()` are not there; they answer with an `AdapterError`
+- The raw `Model.query()` is not there; it answers with an `AdapterError`
 
 ---
 

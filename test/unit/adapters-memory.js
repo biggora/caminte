@@ -136,4 +136,38 @@ describe('Memory adapter', function () {
             }).should.eql(['a']);
         });
     });
+
+    it('updates records matching a condition (#161)', function () {
+        var Updatable = schema.define('MemoryUpdatable', {
+            name: { type: String, limit: 20 },
+            n: { type: Number }
+        });
+        return Promise.all([
+            Updatable.create({ name: 'x', n: 1 }),
+            Updatable.create({ name: 'y', n: 2 }),
+            Updatable.create({ name: 'z', n: 2 })
+        ]).then(function () {
+            return Updatable.update({ where: { n: 2 } }, { name: 'updated' });
+        }).then(function (res) {
+            res.affected.should.equal(2);
+            return Updatable.find({ order: 'n ASC' });
+        }).then(function (rows) {
+            rows.map(function (r) { return r.name; }).should.eql(['x', 'updated', 'updated']);
+        });
+    });
+
+    it('stores and returns JSON properties as objects, not strings (#192)', function () {
+        var WithJson = schema.define('MemoryJson', {
+            name: { type: String },
+            meta: { type: schema.JSON }
+        });
+        return WithJson.create({ name: 'doc', meta: { a: 1, nested: ['x', 'y'] } })
+            .then(function (created) {
+                return WithJson.findById(created.id);
+            })
+            .then(function (found) {
+                found.meta.should.be.type('object');
+                found.meta.should.eql({ a: 1, nested: ['x', 'y'] });
+            });
+    });
 });

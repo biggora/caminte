@@ -735,20 +735,24 @@ describe('AbstractClass', function () {
 
   describe('update (static)', function () {
     it('should reject when adapter does not support update', function (done) {
-      User.create({ name: 'UpA', active: true }, function () {
-        User.update({ where: { active: true } }, { active: false }, function (err) {
-          should.exist(err);
-          err.message.should.containEql('update undefined');
-          done();
-        });
+      var origUpdate = schema.adapter.update;
+      schema.adapter.update = undefined;
+      User.update({ where: { active: true } }, { active: false }, function (err) {
+        schema.adapter.update = origUpdate;
+        should.exist(err);
+        err.message.should.containEql('update undefined');
+        done();
       });
     });
 
     it('should handle options as callback', function (done) {
-      User.update({}, { name: 'UpD' }, function (err) {
-        // Memory adapter doesn't support update
-        should.exist(err);
-        done();
+      User.create({ name: 'UpOpt', active: true }, function () {
+        User.update({ where: { name: 'UpOpt' } }, { active: false }, function (err, res) {
+          should.not.exist(err);
+          should.exist(res);
+          res.affected.should.be.aboveOrEqual(1);
+          done();
+        });
       });
     });
   });
@@ -1096,11 +1100,16 @@ describe('AbstractClass', function () {
     });
 
     it('should stringify arrays for SQL-compatible adapters', function () {
-      var data = { name: 'test', tags: ['a', 'b', 'c'] };
-      var result = JsonModel._forDB(data);
-      // Memory is in YesSQL list, so arrays get stringified
-      result.tags.should.be.type('string');
-      JSON.parse(result.tags).should.deepEqual(['a', 'b', 'c']);
+      var origName = schema3.adapter.name;
+      schema3.adapter.name = 'mysql';
+      try {
+        var data = { name: 'test', tags: ['a', 'b', 'c'] };
+        var result = JsonModel._forDB(data);
+        result.tags.should.be.type('string');
+        JSON.parse(result.tags).should.deepEqual(['a', 'b', 'c']);
+      } finally {
+        schema3.adapter.name = origName;
+      }
     });
 
     it('should pass through non-JSON non-Array values', function () {

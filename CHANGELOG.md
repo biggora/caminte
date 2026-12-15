@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-15
+
+### Added
+
+- `Memory.prototype.update(model, filter, data, callback)` on the memory adapter (#161).
+
+### Fixed
+
+- MongoDB: `all()` now applies `cursor.project()` when `filter.fields` is provided (#200), and `update()` translates Caminte query operators through `buildWhere()` (#123).
+- Memory adapter: `JSON` and `Array` properties are kept as objects instead of being stringified in `AbstractClass._forDB` (#192).
+- SQL adapters: `{ ne: null }` and `{ neq: null }` now generate `IS NOT NULL` instead of `!= ?` (#190).
+- `AbstractClass`: added `[util.inspect.custom]()` for modern Node.js inspection (#189).
+- MySQL: `begin()`, `commit()`, and `rollback()` now pin and release a dedicated connection from the pool when `pool: true` (#173).
+- CouchDB (`nano`): `initialize()` preserves Basic Auth credentials from `opts.url` and falls back to `server.db.get()` when `server.db.create()` returns 401/403 on an existing database (#135).
+- Redis: `create()` preserves string/UUID primary keys instead of truncating with `parseInt()` (#106); `possibleIndexes()` evaluates each operator condition independently, returns empty results when an ANDed condition matches zero keys (#138, #140), and coerces numeric/boolean/string operands for `in`/`inq`/`nin` queries (#137).
+- RethinkDB: removed external `generic-pool`, `moment`, and `async` dependencies in favor of built-in helpers (#24).
+- Fixed "RethikDB" typo in `media/rethinkdb.png` (#156).
+
 ## [1.0.0] - 2026-12-15
 
 Major modernized release of CaminteJS (previous release on npm was `0.4.1` from 2018).
@@ -306,6 +324,7 @@ repository says what it changed.
 
 ## [0.4.0] - 2017-07-25
 
-[Unreleased]: https://github.com/biggora/caminte/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/biggora/caminte/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/biggora/caminte/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/biggora/caminte/compare/v0.4.1...v1.0.0
 [0.4.1]: https://github.com/biggora/caminte/releases/tag/v0.4.1
