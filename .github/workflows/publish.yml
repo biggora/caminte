@@ -1,4 +1,4 @@
-name: Release
+name: Publish
 
 on:
   push:
@@ -9,37 +9,44 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  publish:
     name: Publish to npm
     runs-on: ubuntu-latest
 
-    # the release is written to the repository, and the provenance of the
-    # package is signed with the token of the workflow
     permissions:
       contents: write
       id-token: write
 
-    environment: npm
+    environment: npm-publish
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-          cache: 'npm'
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Print runtime versions
+        run: |
+          node --version
+          npm --version
+          npm config get registry
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Check that the tag names the version of the package
+      - name: Verify tag matches package version
         run: |
-          version="v$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$version" ]; then
-            echo "The tag $GITHUB_REF_NAME does not name the version of package.json ($version)" >&2
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          echo "Tag version:     $TAG_VERSION"
+          echo "Package version: $PACKAGE_VERSION"
+          if [ "$TAG_VERSION" != "$PACKAGE_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does not match package version ($PACKAGE_VERSION)"
             exit 1
           fi
 
@@ -50,10 +57,22 @@ jobs:
           npm test
           npm run test:sqlite
 
-      - name: Publish
-        run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Verify package contents
+        run: npm pack --dry-run
+
+      - name: Verify GitHub OIDC is available
+        run: |
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL"
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+
+      - name: Publish package with trusted publishing
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          TAG_ARG=""
+          if echo "$TAG_VERSION" | grep -q '-'; then
+            TAG_ARG="--tag next"
+          fi
+          npm publish --access public $TAG_ARG
 
       - name: Create the GitHub release
         run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
