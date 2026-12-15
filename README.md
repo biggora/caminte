@@ -7,7 +7,7 @@ most popular database formats.
 
 #### CaminteJS adapters:
     memory, redis, sqlite3, mysql (and mariadb), postgres, firebird, mongodb, mongoose, tingodb,
-    couchdb (nano), neo4j, arangodb, cassandra, couchbase, rethinkdb, riak
+    couchdb (nano), neo4j, arango (arangodb), cassandra, couchbase, rethinkdb, riak, http
 
 ### Documentation
 
