@@ -101,8 +101,10 @@ async function searchUsers(minAge) {
 ```
 
 `find()`, `all()` and `findOne()` answer the builder when they get no
-argument (or no `where` and no callback); `remove()` answers it when it
-gets no callback. The builder is covered in
+callback and no condition; `remove()` answers it when it gets no
+callback. Given a condition and no callback, the first three answer a
+promise, which runs the query at once and cannot be chained. The builder
+is covered in
 [configuration.md](./configuration.md#the-query-builder).
 
 ### Update

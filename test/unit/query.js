@@ -393,4 +393,74 @@ describe('Query Builder', function () {
       q.q.conditions.should.be.type('object');
     });
   });
+
+  describe('where with a conditions object', function () {
+    it('should keep the object as the conditions', function () {
+      var q = User.all();
+      q.where({ name: 'Alice', age: 30 }).should.equal(q);
+      q.q.conditions.should.have.property('name', 'Alice');
+      q.q.conditions.should.have.property('age', 30);
+      q.q.pkey.should.be.false();
+    });
+
+    it('should answer only the records of the object', function (done) {
+      User.all().where({ active: false }).run(function (err, results) {
+        should.not.exist(err);
+        results.map(function (user) { return user.name; }).should.eql(['Charlie']);
+        done();
+      });
+    });
+
+    it('should add the object to the conditions given before', function (done) {
+      User.all().where('active', true).where({ age: 25 }).run(function (err, results) {
+        should.not.exist(err);
+        results.map(function (user) { return user.name; }).should.eql(['Bob']);
+        done();
+      });
+    });
+
+    it('should not let an operator that follows stand for the object', function () {
+      var q = User.all();
+      q.where({ name: 'Alice' }).gt(100);
+      q.q.conditions.should.eql({ name: 'Alice' });
+    });
+
+    it('should still remember a key that is given alone', function (done) {
+      User.all().where('age').gt(28).run(function (err, results) {
+        should.not.exist(err);
+        results.map(function (user) { return user.name; }).should.eql(['Alice', 'Charlie']);
+        done();
+      });
+    });
+
+    it('should remove only the records of the object', function (done) {
+      User.count(function (err, before) {
+        if (err) {return done(err);}
+        User.create({ name: 'Dan', email: 'dan@test.com', age: 40, active: false }, function (err) {
+          if (err) {return done(err);}
+          User.find().where({ name: 'Dan' }).remove(function (err) {
+            if (err) {return done(err);}
+            User.count(function (err, after) {
+              if (err) {return done(err);}
+              after.should.equal(before);
+              User.all().where({ name: 'Dan' }).run(function (err, left) {
+                should.not.exist(err);
+                left.should.have.length(0);
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+
+    it('should leave the unsafe keys of the object out', function () {
+      var q = User.all();
+      var conditions = JSON.parse('{"__proto__": {"name": "polluted"}, "name": "Alice"}');
+      q.where(conditions).should.equal(q);
+      Object.keys(q.q.conditions).should.eql(['name']);
+      q.q.conditions.name.should.equal('Alice');
+      should(({}).name).be.undefined();
+    });
+  });
 });

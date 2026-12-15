@@ -57,6 +57,7 @@ async function records(): Promise<void> {
     });
     const executed: TypedModelInstance<UserProps>[] = await User.exec();
     const run: TypedModelInstance<UserProps>[] = await User.run();
+    const byObject: TypedModelInstance<UserProps>[] = await User.find().where({ name: 'a', age: 1 });
 
     const count: number = await User.count({ where: { age: { gte: 1 } } });
     const updated: { affected: number } = await User.update({ where: { name: 'a' } }, { age: 2 });

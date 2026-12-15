@@ -577,17 +577,25 @@ arango, neo4j and couchbase. A column named in a query (`where`, `order`,
 
 ### The query builder
 
-`all()`, `find()`, `findOne()` and `remove()` answer the query builder when
-they get no argument (or no `where` and no callback). It chains `where`,
-`or`, `gt`, `gte`, `lt`, `lte`, `ne`, `neq`, `in`, `inq`, `nin`, `like`,
-`nlike`, `regex`, `between`, `range`, `order` (`sort`), `asc`, `desc`,
-`group`, `limit`, `skip`, `slice([skip, limit])`, and runs with `all`
-(`run`, `exec`), `find`, `findOne` or `remove`; `await` runs `all`.
+`all()`, `find()` and `findOne()` answer the query builder when they get
+no callback and no condition to run with (no `where`; for `all` and `find`
+no `order` and no `limit` either); `remove()` answers it when it gets no
+callback. Called any other way, they answer a promise, which cannot be
+chained: `find({ where: ... }).order(...)` is `not a function`. The builder
+chains `where`, `or`, `gt`, `gte`, `lt`, `lte`, `ne`, `neq`, `in`, `inq`,
+`nin`, `like`, `nlike`, `regex`, `between`, `range`, `order` (`sort`),
+`asc`, `desc`, `group`, `limit`, `skip`, `slice([skip, limit])`, and runs
+with `all` (`run`, `exec`), `find`, `findOne` or `remove`; `await` runs
+`all`.
+
+`where` takes a key and a value, one conditions object, or a key alone,
+which is for the operator that follows.
 
 ```javascript
 const users = await User.find()
   .where('age').gte(18)
   .where('active', true)
+  .where({ role: 'admin' })        // several conditions at once
   .order('name', 'ASC')
   .limit(10);
 ```

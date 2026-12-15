@@ -45,6 +45,12 @@ Read this before upgrading: a query can give another answer than before.
   adapters; the `i` flag used to be lost.
 - **`count` and `remove` (`destroyAll`) take a bare conditions object**
   (`{ active: false }`) as well as `{ where: { ... } }`.
+- **The query builder takes a conditions object in `where`**:
+  `User.find().where({ active: false })`. It used to keep the object as
+  the key of the operator that follows and had no condition at all, so
+  the query answered every record, and a `remove()` after it deleted
+  them all. The type definitions and the comment of the method already
+  said it takes an object.
 - **ArangoDB**: a user name and a password work again. They are handed to
   the driver as its `auth` option; `url` may hold host, port, database, user
   name and password, and its protocol is kept. The database is created when

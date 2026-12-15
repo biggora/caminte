@@ -186,8 +186,7 @@ new Post
 Post.create(cb);
 // all posts
 Post.all(cb)
-// all posts by user: with no callback and a condition, `all` answers
-// the query builder, which runs on `await` or on `.all(cb)`
+// all posts by user; with no callback the same call answers a promise
 Post.all({where: {userId: user.id}, order: 'id', limit: 10, skip: 20}, cb);
 // the same as prev
 user.posts(cb)
