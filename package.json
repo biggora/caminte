@@ -1,7 +1,7 @@
 {
     "name": "caminte",
     "description": "Cross-database ORM for Node.js with Promise/async-await and TypeScript support — unified API for MySQL, MariaDB, PostgreSQL, SQLite, MongoDB, Redis, Neo4j, ArangoDB, Cassandra, CouchDB, and more",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "author": {
         "name": "Aleksej Gordejev",
         "email": "aleksej@gordejev.lv",

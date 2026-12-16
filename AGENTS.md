@@ -80,3 +80,5 @@ suites need dedicated databases; follow CONTRIBUTING.md and inspect skips.
 
 Versions and commands come from `package.json`; historical measurements are
 in [the baseline](./docs/maintenance/baseline-2026-12-16.md), not current counts.
+Candidate release verification is recorded in
+[the release preparation](./docs/maintenance/release-preparation-2026-12-16.md).

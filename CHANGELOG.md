@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-16
+
 ### Added
+
+- Bundle consumer guides, troubleshooting and contribution documentation in npm
+  archives, with clean installed Memory/SQLite/TypeScript consumer checks.
+- Add repository agent instructions and an ecosystem guide for choosing packages.
 
 - Registry-linked test profiles with case-insensitive canonical and alias
   selection, preserving legacy CAMINTE_DRIVER values and MariaDB configuration.
@@ -23,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Retry guarded temporary archive-consumer cleanup on transient Windows file locks.
 - Adapter loading distinguishes `UNKNOWN_ADAPTER` from `DRIVER_NOT_INSTALLED`,
   preserves resolution causes, and no longer suggests packages derived from typos.
 - Installed modules' native, syntax, transitive-dependency and broken-entry-point

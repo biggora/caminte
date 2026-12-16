@@ -161,7 +161,7 @@ check().then(() => {
     // Only remove the newly created directory directly inside the resolved temp directory.
     assert.equal(path.dirname(fs.realpathSync(temporary)), temporaryBase);
     assert.ok(path.basename(temporary).startsWith(pkg.name + '-package-'));
-    fs.rmSync(temporary, { recursive: true, force: true });
+    fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     console.log('Archive installation, documentation and consumer checks passed.');
 }).catch(error => {
     console.error(error);
