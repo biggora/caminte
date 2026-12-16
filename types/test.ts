@@ -224,5 +224,6 @@ const filter: Filter = {
 const adapters: AdapterName[] = [
   'mysql', 'postgres', 'sqlite3', 'mongodb',
   'redis', 'neo4j', 'rethinkdb', 'cassandra',
-  'arango', 'nano', 'firebird', 'memory'
+  'arango', 'nano', 'firebird', 'memory',
+  'postgresql', 'arangodb', 'mysqldb', 'couch', 'rethink'
 ];

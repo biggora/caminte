@@ -90,7 +90,28 @@ async function check() {
     checkDocumentation(installed);
     fs.writeFileSync(path.join(consumer, 'check.cjs'), `
 const assert = require('node:assert/strict');
-const { Schema } = require('caminte');
+const { Schema, AdapterError, errorCodes } = require('caminte');
+const registry = require('caminte/lib/adapter-registry.json');
+
+if (process.argv[2] === 'loading-errors') {
+    for (const [alias, name] of [['postgresql', 'postgres'], ['arangodb', 'arango']]) {
+        assert.ok(registry[name].aliases.includes(alias));
+        assert.throws(() => new Schema(alias), error => {
+            assert.ok(error instanceof AdapterError);
+            assert.equal(error.code, errorCodes.DRIVER_NOT_INSTALLED);
+            assert.equal(error.adapter, name);
+            assert.equal(error.module, registry[name].driver);
+            assert.equal(error.cause.code, 'MODULE_NOT_FOUND');
+            return true;
+        });
+    }
+    assert.throws(() => new Schema('postgress'), error => {
+        assert.equal(error.code, errorCodes.UNKNOWN_ADAPTER);
+        assert.doesNotMatch(error.message, /npm install/);
+        return true;
+    });
+    return;
+}
 
 async function crud(name, settings) {
     const schema = new Schema(name, settings);
@@ -107,14 +128,16 @@ async function crud(name, settings) {
         await schema.disconnect();
     }
 }
-crud(process.argv[2], process.argv[2] === 'sqlite3' ? { database: ':memory:' } : {})
+crud(process.argv[2], ['sqlite3', 'sqlite'].includes(process.argv[2]) ? { database: ':memory:' } : {})
     .catch(error => { console.error(error); process.exitCode = 1; });
 `);
     // Memory must work before installing any database driver.
     node(['check.cjs', 'memory']);
+    node(['check.cjs', 'loading-errors']);
     install(['sqlite3@' + pkg.devDependencies.sqlite3,
         'typescript@' + pkg.devDependencies.typescript, '@types/node@' + pkg.devDependencies['@types/node']]);
     node(['check.cjs', 'sqlite3']);
+    node(['check.cjs', 'sqlite']);
     fs.writeFileSync(path.join(consumer, 'check.ts'), `
 import { Schema } from 'caminte';
 const schema = new Schema('memory');

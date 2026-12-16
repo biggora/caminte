@@ -90,6 +90,12 @@ entry in `test/security/query-injection.test.js`. A server for its
 integration suite goes into `docker-compose.yml` and into the integration
 matrix of `.github/workflows/ci.yml`.
 
+The built-in names, aliases and driver packages are recorded in
+`lib/adapter-registry.json`. A new adapter or alias must update that file.
+`test/unit/adapter-registry.js` checks coverage and alias uniqueness;
+`test/unit/adapter-loading.js` checks actual driver loading, error preservation
+and legacy extension paths in isolated processes, without database servers.
+
 Coverage of `lib/` without the adapters is checked by `.nycrc`: 80 % of the
 statements, lines and functions, 65 % of the branches.
 

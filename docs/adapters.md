@@ -7,19 +7,32 @@ it. The options are listed in [configuration.md](./configuration.md).
 ## Adapter names and driver packages
 
 Pass the adapter name to `new Schema(name, settings)` and install its npm
-driver separately. For PostgreSQL use `postgres` with `npm install pg`;
-for ArangoDB use `arango` with `npm install arangojs`. `postgresql` and
-`arangodb` are not currently accepted core aliases.
+driver separately. PostgreSQL accepts `postgres` and `postgresql`, with the
+`pg` driver. ArangoDB accepts `arango` and `arangodb`, with `arangojs`.
+Names and aliases are case-insensitive; `schema.name` holds the canonical
+name after normalization. Existing aliases such as `sqlite`, `mongo` and
+`couchdb` continue to work.
 
-The core normalizes these aliases (case-insensitively):
+The [static adapter registry](../lib/adapter-registry.json) is the source for
+canonical names, all aliases and npm driver packages. It is included in the
+npm archive and can be read without loading drivers or opening connections:
 
-| Accepted alias | Adapter | npm driver |
-|----------------|---------|------------|
-| `sqlite` | `sqlite3` | `sqlite3` |
-| `mysqldb`, `mariadb` | `mysql` | `mysql2` |
-| `mongo` | `mongodb` | `mongodb` |
-| `couchdb`, `couch` | `nano` | `nano` |
-| `rethink` | `rethinkdb` | `rethinkdb` |
+```javascript
+const registry = require('caminte/lib/adapter-registry.json');
+console.log(registry.postgres); // { aliases: ['postgresql'], driver: 'pg' }
+```
+
+Each key is a built-in adapter name. `aliases` lists accepted alternatives;
+`driver` is the npm driver package, or `null` when no npm database driver is
+needed (`memory` and the browser-only `http` adapter). The registry describes
+loading, not a guarantee of equivalent database capabilities.
+
+Adapter objects, absolute file paths and external `caminte-<name>` packages
+remain supported. Absolute paths preserve their case, including on Windows.
+For unknown names, the loader lists built-in adapters rather than suggesting
+an installation command derived from a typo. An absent driver reports its
+actual npm package; failures inside installed packages retain the original
+error. See [the error guide](./ERROR-HANDLING.md#adapter-loading-errors).
 
 The CLI packages have their own accepted inputs; use their README rather
 than assuming all names are interchangeable. Driver versions in the core's

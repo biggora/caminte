@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Static `lib/adapter-registry.json` with built-in adapter names, aliases and
+  npm driver packages, readable without loading database drivers.
+- Case-insensitive `postgresql` and `arangodb` aliases for `postgres` and `arango`.
+
+### Fixed
+
+- Adapter loading distinguishes `UNKNOWN_ADAPTER` from `DRIVER_NOT_INSTALLED`,
+  preserves resolution causes, and no longer suggests packages derived from typos.
+- Installed modules' native, syntax, transitive-dependency and broken-entry-point
+  errors are no longer reported as missing drivers or adapters.
+- Absolute adapter paths preserve their case and support native Windows paths.
+- Missing-driver errors retain the `module` field without also logging to stdout.
+
 ## [1.0.1] - 2026-12-15
 
 ### Added

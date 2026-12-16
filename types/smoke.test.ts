@@ -190,7 +190,7 @@ function failures(): void {
     const codes: string[] = [
         errorCodes.VALIDATION_ERROR, errorCodes.ADAPTER_ERROR, errorCodes.CONNECTION_ERROR, errorCodes.QUERY_ERROR,
         errorCodes.NOT_FOUND, errorCodes.DUPLICATE_KEY, errorCodes.TIMEOUT, errorCodes.PERMISSION_DENIED,
-        errorCodes.UNKNOWN_ADAPTER, errorCodes.INVALID_CONFIGURATION
+        errorCodes.UNKNOWN_ADAPTER, errorCodes.DRIVER_NOT_INSTALLED, errorCodes.INVALID_CONFIGURATION
     ];
     if (base instanceof Error && validation instanceof CaminteError && validation instanceof Error) {
         throw validation;

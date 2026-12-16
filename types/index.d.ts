@@ -15,7 +15,9 @@ export type AdapterName =
   | 'memory'
   | 'mysql'
   | 'mariadb'
+  | 'mysqldb'
   | 'postgres'
+  | 'postgresql'
   | 'sqlite3'
   | 'sqlite'
   | 'mongodb'
@@ -23,10 +25,13 @@ export type AdapterName =
   | 'redis'
   | 'neo4j'
   | 'rethinkdb'
+  | 'rethink'
   | 'cassandra'
   | 'arango'
+  | 'arangodb'
   | 'nano'
   | 'couchdb'
+  | 'couch'
   | 'firebird'
   | 'mongoose'
   | 'riak'
@@ -991,6 +996,8 @@ export class ValidationError extends CaminteError {
 /** Adapter error */
 export class AdapterError extends CaminteError {
   adapter: string | null;
+  /** Requested adapter or driver module when loading failed */
+  module?: string;
   constructor(message?: string, adapter?: string, cause?: Error);
 }
 
@@ -1034,6 +1041,7 @@ export const errorCodes: {
   TIMEOUT: 'TIMEOUT';
   PERMISSION_DENIED: 'PERMISSION_DENIED';
   UNKNOWN_ADAPTER: 'UNKNOWN_ADAPTER';
+  DRIVER_NOT_INSTALLED: 'DRIVER_NOT_INSTALLED';
   INVALID_CONFIGURATION: 'INVALID_CONFIGURATION';
 };
 

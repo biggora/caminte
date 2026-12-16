@@ -57,15 +57,25 @@ npm install redis --save     # For Redis
 
 Check the schema name before installing anything. For example,
 `new Schema('postgres', settings)` uses the `pg` driver, and
-`new Schema('arango', settings)` uses `arangojs`. The core does not currently
-normalize `postgresql` or `arangodb` to those names.
+`new Schema('arango', settings)` uses `arangojs`. `postgresql` and `arangodb`
+are also accepted aliases for `postgres` and `arango`.
 
-The current unknown-adapter error suggests `npm install <input>`, although
-external adapters are looked up as `caminte-<input>`. An input can also be
-a typo. Do not copy that suggestion blindly or guess an external package;
-check the [adapter guide](./docs/adapters.md) and the intended adapter's
-documentation. A missing database driver and an unknown adapter are
-different problems.
+- `UNKNOWN_ADAPTER`: the name is not a built-in adapter or an installed
+  external adapter. Check the [registry](./lib/adapter-registry.json).
+  External adapters are resolved as `caminte-<name>`; use the intended
+  adapter's documented package rather than guessing from an unknown input.
+- `DRIVER_NOT_INSTALLED`: the adapter exists but its driver does not.
+  `error.module` names the driver, `error.adapter` identifies the adapter,
+  and `error.cause` retains the Node resolution error. The message gives
+  the exact driver's installation command.
+- An installed module's syntax error, missing transitive dependency or
+  native loading failure is passed through unchanged. For example,
+  `ERR_DLOPEN_FAILED` can indicate a native ABI or GLIBC mismatch; it does
+  not mean the driver package is absent.
+
+Loading errors do not also print an installation message to stdout. Handle
+the thrown error at `new Schema(...)`; later connection failures still use
+the existing connection events and Promise/callback behavior.
 
 ---
 

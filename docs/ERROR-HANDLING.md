@@ -139,7 +139,41 @@ errorCodes.DUPLICATE_KEY        // Unique constraint violation
 errorCodes.TIMEOUT              // Operation timeout
 errorCodes.PERMISSION_DENIED    // Permission denied
 errorCodes.UNKNOWN_ADAPTER      // Unknown database adapter
+errorCodes.DRIVER_NOT_INSTALLED // Adapter's npm driver is not installed
 errorCodes.INVALID_CONFIGURATION // Invalid configuration
+```
+
+## Adapter loading errors
+
+The loader distinguishes missing packages from errors inside installed
+packages. Loading failures are synchronous and can be caught around
+`new Schema(name, settings)`.
+
+| Failure | Error | Details |
+|---------|-------|---------|
+| Unknown built-in name and no installed external adapter | `AdapterError`, code `UNKNOWN_ADAPTER` | `adapter`, attempted `module`, original resolution `cause`; message lists built-in names |
+| The selected adapter's driver is absent | `AdapterError`, code `DRIVER_NOT_INSTALLED` | `adapter`, driver `module`, original resolution `cause`; message names the actual npm driver |
+| An installed module has a broken entry point, missing transitive dependency, syntax error or native binary failure | Original error, unchanged | Original code, message, stack and any existing cause |
+
+No package installation command is inferred from an unknown adapter name.
+External adapters still load as `caminte-<name>`. Adapter objects and absolute
+paths remain supported. All these errors remain `instanceof Error`; existing
+`AdapterError` construction still defaults to code `ADAPTER_ERROR`.
+
+```javascript
+const { Schema, AdapterError, errorCodes } = require('caminte');
+
+try {
+    const schema = new Schema('postgresql', settings);
+    // Use schema and close it with schema.disconnect() when finished.
+} catch (error) {
+    if (error instanceof AdapterError && error.code === errorCodes.DRIVER_NOT_INSTALLED) {
+        console.error('Install the driver:', error.module);
+    } else {
+        // Includes original errors from installed modules, such as ERR_DLOPEN_FAILED.
+        console.error(error);
+    }
+}
 ```
 
 ## Error Handling Patterns
@@ -153,6 +187,7 @@ Three of the classes are raised by caminte itself:
 | `ValidationError` | `save`, `create`, `updateAttributes` and `updateAttribute` on an invalid instance | `details.instance`: the instance, whose `errors` holds a message per property |
 | `NotFoundError` | `destroyById` when there is no record with that id | `model` and `id` |
 | `AdapterError` | A method the adapter does not have: `Model.query()` on memory, `Model.update()` on memory, http and riak, `ensureIndex()` where there is none, a transaction outside MySQL and MariaDB | `adapter` |
+| `AdapterError` | Adapter or driver loading, described above | `code`, `adapter`, `module`, `cause` |
 
 ```javascript
 try {

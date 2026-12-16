@@ -1,0 +1,19 @@
+{
+    "memory": { "aliases": [], "driver": null },
+    "mysql": { "aliases": ["mysqldb", "mariadb"], "driver": "mysql2" },
+    "postgres": { "aliases": ["postgresql"], "driver": "pg" },
+    "sqlite3": { "aliases": ["sqlite"], "driver": "sqlite3" },
+    "firebird": { "aliases": [], "driver": "node-firebird" },
+    "mongodb": { "aliases": ["mongo"], "driver": "mongodb" },
+    "mongoose": { "aliases": [], "driver": "mongoose" },
+    "redis": { "aliases": [], "driver": "redis" },
+    "nano": { "aliases": ["couchdb", "couch"], "driver": "nano" },
+    "couchbase": { "aliases": [], "driver": "couchbase" },
+    "rethinkdb": { "aliases": ["rethink"], "driver": "rethinkdb" },
+    "neo4j": { "aliases": [], "driver": "neo4j-driver" },
+    "arango": { "aliases": ["arangodb"], "driver": "arangojs" },
+    "cassandra": { "aliases": [], "driver": "cassandra-driver" },
+    "tingodb": { "aliases": [], "driver": "tingodb" },
+    "riak": { "aliases": [], "driver": "riak-js" },
+    "http": { "aliases": [], "driver": null }
+}

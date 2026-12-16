@@ -15,8 +15,10 @@ see the [ecosystem guide](./docs/ecosystem.md).
     memory, mysql, mariadb, postgres, sqlite3, firebird, mongodb, mongoose, redis,
     nano (CouchDB), couchbase, rethinkdb, neo4j, arango (ArangoDB), cassandra, tingodb, riak, http
 
-Use `postgres` for PostgreSQL and `arango` for ArangoDB in `new Schema()`.
-The product names `postgresql` and `arangodb` are not currently core aliases.
+Use `postgres` / `postgresql` for PostgreSQL and `arango` / `arangodb` for
+ArangoDB in `new Schema()`. Names and aliases are case-insensitive; see the
+[adapter registry](./lib/adapter-registry.json) for the complete mapping to
+canonical names and npm drivers.
 `memory` is process-local test storage; `http` is a browser adapter, not a
 Node.js database driver. See the adapter guide for individual limitations.
 

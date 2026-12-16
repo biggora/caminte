@@ -17,6 +17,7 @@ It is independent of the other CaminteJS repositories.
 |------|-------|
 | Public exports | `index.js` |
 | Schema, model factory, adapter loading and connection lifecycle | `lib/schema.js` |
+| Built-in adapter names, aliases and npm drivers | `lib/adapter-registry.json` |
 | Model persistence methods and relations | `lib/abstract-class.js` |
 | Chainable queries | `lib/query.js` |
 | SQL construction | `lib/sql.js`, `lib/utils.js` |
@@ -55,6 +56,8 @@ suites need dedicated databases; follow CONTRIBUTING.md and inspect skips.
   `test/security/query-injection.test.js`, and its real database suite.
   New server-backed adapters also affect `test/lib/database.js`,
   `docker-compose.yml`, `.github/workflows/ci.yml` and `docs/adapters.md`.
+  Keep `lib/adapter-registry.json` in sync; loader and registry contracts
+  are checked in `test/unit/adapter-loading.js` and `adapter-registry.js`.
 - For a public API change, update `types/index.d.ts`, its compile-time
   examples and the relevant consumer documentation.
 - Drivers remain optional at runtime. Use canonical adapter names from the
