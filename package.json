@@ -96,6 +96,9 @@
         "index.js",
         "lib/",
         "types/index.d.ts",
+        "docs/*.md",
+        "CONTRIBUTING.md",
+        "TROUBLESHOOTING.md",
         "CHANGELOG.md",
         "MIGRATION.md",
         "SECURITY.md"

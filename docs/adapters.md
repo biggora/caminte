@@ -4,8 +4,31 @@ CaminteJS reaches each database through an adapter with one common API.
 This guide covers how to connect to each of them, and what is specific to
 it. The options are listed in [configuration.md](./configuration.md).
 
+## Adapter names and driver packages
+
+Pass the adapter name to `new Schema(name, settings)` and install its npm
+driver separately. For PostgreSQL use `postgres` with `npm install pg`;
+for ArangoDB use `arango` with `npm install arangojs`. `postgresql` and
+`arangodb` are not currently accepted core aliases.
+
+The core normalizes these aliases (case-insensitively):
+
+| Accepted alias | Adapter | npm driver |
+|----------------|---------|------------|
+| `sqlite` | `sqlite3` | `sqlite3` |
+| `mysqldb`, `mariadb` | `mysql` | `mysql2` |
+| `mongo` | `mongodb` | `mongodb` |
+| `couchdb`, `couch` | `nano` | `nano` |
+| `rethink` | `rethinkdb` | `rethinkdb` |
+
+The CLI packages have their own accepted inputs; use their README rather
+than assuming all names are interchangeable. Driver versions in the core's
+development dependencies describe its test environment, not a guarantee of
+compatibility with every version of that driver.
+
 ## Table of Contents
 
+- [Adapter names and driver packages](#adapter-names-and-driver-packages)
 - [What every adapter has](#what-every-adapter-has)
 - [Memory (Testing)](#memory)
 - [MySQL / MariaDB](#mysql--mariadb)
@@ -30,9 +53,9 @@ it. The options are listed in [configuration.md](./configuration.md).
 
 ## What every adapter has
 
-The models, the validations, the hooks, the conditions of a `where` and
-the promise-or-callback of every method are the same on every adapter.
-What differs is what the database can do:
+Models share validation, hooks and the callback/Promise API, but not every
+adapter implements every operation or condition. Check the table and each
+adapter's notes before relying on database-specific behavior:
 
 | Adapter | `autoupdate()` | `automigrate()` | `isActual()` | Transactions | Raw `Model.query()` |
 |---------|----------------|-----------------|--------------|--------------|---------------------|

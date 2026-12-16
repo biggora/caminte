@@ -53,6 +53,20 @@ npm install mysql2 --save    # For MySQL
 npm install redis --save     # For Redis
 ```
 
+### Issue: `Adapter ... is not defined`
+
+Check the schema name before installing anything. For example,
+`new Schema('postgres', settings)` uses the `pg` driver, and
+`new Schema('arango', settings)` uses `arangojs`. The core does not currently
+normalize `postgresql` or `arangodb` to those names.
+
+The current unknown-adapter error suggests `npm install <input>`, although
+external adapters are looked up as `caminte-<input>`. An input can also be
+a typo. Do not copy that suggestion blindly or guess an external package;
+check the [adapter guide](./docs/adapters.md) and the intended adapter's
+documentation. A missing database driver and an unknown adapter are
+different problems.
+
 ---
 
 ## Database Connection Issues

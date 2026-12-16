@@ -1,0 +1,66 @@
+# caminte
+
+Cross-database ORM for Node.js. This repository contains the runtime and
+TypeScript declarations; database drivers are installed separately by users.
+It is independent of the other CaminteJS repositories.
+
+## Start here
+
+- [README.md](./README.md): installation and public API examples.
+- [CONTRIBUTING.md](./CONTRIBUTING.md): environment, checks and integration tests.
+- [docs/adapters.md](./docs/adapters.md): adapter names, drivers and limitations.
+- [docs/ecosystem.md](./docs/ecosystem.md): which related package to use.
+
+## File map
+
+| Task | Files |
+|------|-------|
+| Public exports | `index.js` |
+| Schema, model factory, adapter loading and connection lifecycle | `lib/schema.js` |
+| Model persistence methods and relations | `lib/abstract-class.js` |
+| Chainable queries | `lib/query.js` |
+| SQL construction | `lib/sql.js`, `lib/utils.js` |
+| Database-specific behavior | `lib/adapters/<name>.js` |
+| Validation and hooks | `lib/validatable.js`, `lib/hookable.js` |
+| Errors and shared helpers | `lib/utils.js` |
+| Public types and compile-time examples | `types/index.d.ts`, `types/*.ts` |
+| Archive installation, bundled documentation and consumer checks | `scripts/check-package.js` |
+
+## Commands
+
+Use the development Node version in `.nvmrc`. Run commands in this repository:
+
+```bash
+npm ci
+npm run lint
+npm test
+npm run check:types
+npm run test:sqlite
+```
+
+`npm test` covers unit and security suites without a database server.
+SQLite needs its native driver but no server. Other adapter integration
+suites need dedicated databases; follow CONTRIBUTING.md and inspect skips.
+`npm run test:cov` checks the existing coverage thresholds.
+
+## Change recipes and constraints
+
+- Keep CommonJS and the surrounding file's style; do not format unrelated code.
+- Preserve callback and Promise behavior. Calls to `find`, `findOne`, `all`
+  and `remove` without conditions or callbacks can return a query builder;
+  inspect existing tests before changing their return values.
+- Bind query values. Validate and quote identifiers using existing helpers.
+  Query changes need security tests and relevant `test/schema/queries.js` cases.
+- For an adapter change, check `test/unit/adapters-*.js`,
+  `test/security/query-injection.test.js`, and its real database suite.
+  New server-backed adapters also affect `test/lib/database.js`,
+  `docker-compose.yml`, `.github/workflows/ci.yml` and `docs/adapters.md`.
+- For a public API change, update `types/index.d.ts`, its compile-time
+  examples and the relevant consumer documentation.
+- Drivers remain optional at runtime. Use canonical adapter names from the
+  adapter guide; a driver package name need not be a valid schema name.
+- `automigrate()` can delete data; use dedicated test databases and consult
+  the adapter guide before running migration commands.
+
+Versions and commands come from `package.json`; historical measurements are
+in [the baseline](./docs/maintenance/baseline-2026-12-16.md), not current counts.

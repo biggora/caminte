@@ -1,8 +1,8 @@
 # Contributing to CaminteJS
 
-CaminteJS lives in this repository on its own. `caminte-cli`,
-`caminte-generator` and `connect-caminte` are separate repositories, each
-with its own tests and its own `CONTRIBUTING.md`.
+CaminteJS lives in this repository on its own. No sibling checkout is
+required. See [AGENTS.md](https://github.com/biggora/caminte/blob/master/AGENTS.md) for a file map and change recipes,
+and [the ecosystem guide](./docs/ecosystem.md) for the other packages.
 
 ## Getting started
 
@@ -13,12 +13,15 @@ runs on Node.js 18 or newer) and npm.
 git clone https://github.com/biggora/caminte.git
 cd caminte
 nvm use            # .nvmrc names Node.js 20
-npm install
+npm ci
 ```
 
-The database drivers are development dependencies of the repository, so
-nothing else has to be installed for the test suites. The integration suites
-need Docker; see "Running tests" in the README.
+The development dependencies include the drivers used by the normal suites;
+SQLite needs a working native installation. Not every built-in adapter has
+its driver installed or a real-database test (see docs/adapters.md).
+Driver/tool engine warnings are distinct from the runtime requirement of the
+core; record them rather than treating a successful install as compatibility
+with every declared Node version.
 
 ## Before you open a pull request
 
@@ -26,12 +29,20 @@ need Docker; see "Running tests" in the README.
 npm run lint          # ESLint; it must end without an error
 npm run check:types   # TypeScript against types/index.d.ts and the TypeScript example
 npm test              # the unit and the security suites
+npm run test:sqlite   # real SQLite, no database server required
 npm run test:cov      # the same under coverage; fails below the thresholds
 npx tsx examples/typescript/basic-usage.ts   # the TypeScript example, run to its end
 ```
 
-When you touch an adapter, run its integration suite as well:
-`npm run docker:up`, then `npm run docker:test:<driver>`.
+When you touch an adapter, run its real-database suite as well. Choose only
+the required dedicated services from `docker-compose.yml`, check their ports
+for conflicts, then run `node docker/wait-ready.js <driver>` and the matching
+`npm run docker:test:<driver>`. See "Running tests" in README.md for startup
+details. The SQLite script uses `CAMINTE_DRIVER=sqlite`; the schema name is
+`sqlite3`. Test configuration keys are not necessarily core adapter names.
+
+`npm run docker:down` removes Compose volumes. Use it only for the test
+environment you intended to discard, not a shared database installation.
 
 `npm run format` runs prettier over the whole repository. It is not one of
 the checks and it is not run on commit: most of the files are not formatted
@@ -81,6 +92,29 @@ matrix of `.github/workflows/ci.yml`.
 
 Coverage of `lib/` without the adapters is checked by `.nycrc`: 80 % of the
 statements, lines and functions, 65 % of the branches.
+
+## Reproducible baseline and package inspection
+
+Use `npm ci` in a clean clone, and record `git rev-parse HEAD`, `node --version`
+and `npm --version` from inside the repository: a version manager can select
+a different Node version there. Record test skips and lint warnings separately
+from exit codes. The [December 2026 baseline](https://github.com/biggora/caminte/blob/master/docs/maintenance/baseline-2026-12-16.md)
+is a historical measurement, not a live test count.
+
+`npm pack --dry-run --json --ignore-scripts` lists the publishable files
+without publishing. The package includes the consumer guides under `docs/`,
+TROUBLESHOOTING.md and this contribution guide. Historical baseline reports,
+agent instructions, test tooling and examples remain repository-only.
+
+From a source checkout, run `node scripts/check-package.js`. It creates an
+archive, installs it in a new temporary project without this repository's
+development dependencies, verifies documentation and local links, then runs
+memory CRUD before installing a driver, SQLite CRUD and a TypeScript consumer
+compilation. The check installs its own driver and TypeScript tooling and
+needs network access and a working native SQLite installation. It runs in CI
+and before publishing. Failed projects are retained with their path printed;
+successful projects are removed. A nonstandard npm layout can use
+`npm exec -- node scripts/check-package.js` to identify npm's CLI path.
 
 ## Commit messages
 

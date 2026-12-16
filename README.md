@@ -1,13 +1,24 @@
 [![CI](https://github.com/biggora/caminte/actions/workflows/ci.yml/badge.svg)](https://github.com/biggora/caminte/actions/workflows/ci.yml)
 [![NPM version](https://badge.fury.io/js/caminte.svg)](https://www.npmjs.com/package/caminte)
-## About CaminteJS
+# CaminteJS
 
-CaminteJS is cross-db ORM for nodejs, providing common interface to access
-most popular database formats.
+CaminteJS is a cross-database ORM for Node.js, with model definitions,
+validation, relations, callbacks, Promises and TypeScript declarations.
+Use it to access different databases through a common model API. Database
+features still differ: transactions, indexes, raw queries and migration
+behavior depend on the adapter.
+
+For project scaffolding, application generation or Express session storage,
+see the [ecosystem guide](./docs/ecosystem.md).
 
 #### CaminteJS adapters:
     memory, mysql, mariadb, postgres, sqlite3, firebird, mongodb, mongoose, redis,
-    couchdb (nano), couchbase, rethinkdb, neo4j, arango (arangodb), cassandra, tingodb, riak, http
+    nano (CouchDB), couchbase, rethinkdb, neo4j, arango (ArangoDB), cassandra, tingodb, riak, http
+
+Use `postgres` for PostgreSQL and `arango` for ArangoDB in `new Schema()`.
+The product names `postgresql` and `arangodb` are not currently core aliases.
+`memory` is process-local test storage; `http` is a browser adapter, not a
+Node.js database driver. See the adapter guide for individual limitations.
 
 ### Documentation
 
@@ -19,8 +30,13 @@ most popular database formats.
 - **[Async/Await Examples](./docs/async-await-examples.md)** - The promise based API
 - **[Error Handling Guide](./docs/ERROR-HANDLING.md)** - Error handling patterns and custom error classes
 - **[Troubleshooting Guide](./TROUBLESHOOTING.md)** - Common issues and solutions
-- **[TypeScript definitions](./types/index.d.ts)** - `Schema`, models, the query builder; [the example](./examples/typescript/basic-usage.ts) uses them
+- **[TypeScript definitions](./types/index.d.ts)** - `Schema`, models, the query builder; [the example](https://github.com/biggora/caminte/blob/master/examples/typescript/basic-usage.ts) uses them
 - **[Contributing](./CONTRIBUTING.md)** - How to install, test and lint the repository
+
+The npm archive includes these guides and troubleshooting, so the local
+links describe the installed package version. Examples and development
+instructions in AGENTS.md remain on GitHub. Consult CHANGELOG.md and
+MIGRATION.md for version-specific changes.
 
 <table>
     <tr>
@@ -53,6 +69,42 @@ CaminteJS has no runtime dependency of its own: install the driver of your
 database in your project as well, for example
 
     $ npm install redis --save
+
+Individual drivers can require a newer Node version than the core package.
+The schema name and npm driver name are different for some databases:
+`new Schema('postgres', settings)` needs `pg`, and `new Schema('mysql', settings)`
+needs `mysql2`. Do not infer an installation command from an unknown name.
+
+## Quick start without a database server
+
+Save this as `example.js` after installing `caminte`, then run `node example.js`:
+
+```javascript
+const { Schema } = require('caminte');
+const schema = new Schema('memory');
+const User = schema.define('User', { name: String });
+
+async function main() {
+    try {
+        const user = await User.create({ name: 'Ada' });
+        const found = await User.findById(user.id);
+        console.log(found.name); // Ada
+        await User.remove({ where: { id: user.id } });
+    } finally {
+        await schema.disconnect();
+    }
+}
+
+main().catch(function (err) {
+    console.error(err);
+    process.exitCode = 1;
+});
+```
+
+Memory data is lost when the process exits. For a persistent database, follow
+the adapter guide, install its driver and initialize its schema as documented.
+`automigrate()` can delete existing data; it is not an interchangeable name
+for `autoupdate()`.
 
 ## Overview
 

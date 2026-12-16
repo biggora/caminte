@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- scripts/check-package.js
 
       - name: Check the types
         run: npm run check:types
@@ -190,3 +190,25 @@ jobs:
       # caminte has no runtime dependency; what is audited is the toolchain
       - name: Audit the runtime dependencies
         run: npm audit --omit=dev --audit-level=high
+
+
+  package:
+    name: Package (Node.js ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20.x, 22.x, 24.x]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Check archive installation in a clean project
+        run: node scripts/check-package.js
