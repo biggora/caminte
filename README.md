@@ -1,5 +1,7 @@
-[![CI](https://github.com/biggora/caminte/actions/workflows/ci.yml/badge.svg)](https://github.com/biggora/caminte/actions/workflows/ci.yml)
-[![NPM version](https://badge.fury.io/js/caminte.svg)](https://www.npmjs.com/package/caminte)
+[![npm version](https://img.shields.io/npm/v/caminte.svg)](https://www.npmjs.com/package/caminte)
+[![npm downloads](https://img.shields.io/npm/dw/caminte.svg)](https://www.npmjs.com/package/caminte)
+[![CI](https://img.shields.io/github/actions/workflow/status/biggora/caminte/ci.yml?branch=master)](https://github.com/biggora/caminte/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 # CaminteJS
 
 CaminteJS is a cross-database ORM for Node.js, with model definitions,
