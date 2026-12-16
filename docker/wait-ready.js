@@ -19,6 +19,8 @@
  */
 
 const config = require('../test/lib/database');
+const profiles = require('../test/lib/adapter-profiles');
+const registry = require('../lib/adapter-registry.json');
 
 // a connection that the server accepted but does not answer
 const ATTEMPT_TIMEOUT = 10000;
@@ -105,14 +107,13 @@ function statement(module) {
 const probes = {
   // the MySQL and MariaDB images start their server twice as well, and the
   // first one does not listen on the network
-  mysql: statement('mysql2'),
-  mariadb: statement('mysql2'),
-  postgres: statement('pg'),
+  mysql: statement(registry.mysql.driver),
+  postgres: statement(registry.postgres.driver),
 
   // a statement on a connection of its own: every schema of the suites
   // attaches to the server separately
   firebird(conf) {
-    const fb = require('node-firebird');
+    const fb = require(registry.firebird.driver);
     return new Promise(function (resolve, reject) {
       const options = {
         host: conf.host,
@@ -139,7 +140,7 @@ const probes = {
   },
 
   // a document is written and read back in a database of its own
-  async couchdb(conf) {
+  async nano(conf) {
     const base = 'http://' + conf.host + ':' + conf.port;
     const authorization = basicAuth(conf.username, conf.password);
     const database = '/caminte-ready';
@@ -172,7 +173,7 @@ const probes = {
   },
 };
 
-async function wait(name) {
+async function wait(name, adapter) {
   const conf = config[name];
   const address = name + ' at ' + conf.host + ':' + conf.port;
   const started = Date.now();
@@ -186,7 +187,7 @@ async function wait(name) {
       const timeout = sleep(ATTEMPT_TIMEOUT).then(function () {
         throw new Error('no answer within ' + ATTEMPT_TIMEOUT + ' ms');
       });
-      await Promise.race([probes[name](conf), timeout]);
+      await Promise.race([probes[adapter](conf), timeout]);
       streak += 1;
       if (streak >= STREAK) {
         console.log(address + ' answered ' + STREAK + ' times in a row (' + ((Date.now() - started) / 1000).toFixed(1) + 's)');
@@ -203,10 +204,10 @@ async function wait(name) {
 
 async function main() {
   for (const name of process.argv.slice(2)) {
-    if (probes[name]) {
-      await wait(name);
-    } else if (!config[name]) {
-      throw new Error('unknown database ' + name);
+    const profile = profiles.resolve(name);
+    const adapter = profiles.profiles[profile].adapter;
+    if (probes[adapter]) {
+      await wait(profile, adapter);
     }
   }
 }

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Registry-linked test profiles with case-insensitive canonical and alias
+  selection, preserving legacy CAMINTE_DRIVER values and MariaDB configuration.
+- Generate the integration CI matrix from test profiles, with explicit coverage
+  exclusions and contract tests for configuration and readiness selection.
+
 - Adapter capability metadata for runtime, transactions, raw queries and migration
   effects, with behavior tests and a generated, drift-checked adapter guide table.
 

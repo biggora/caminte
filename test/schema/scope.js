@@ -12,9 +12,9 @@ if (!process.env.NODE_ENV) {
 var driver = process.env.CAMINTE_DRIVER || 'sqlite';
 var should = require('should');
 var caminte = require('../../');
-var config = require('./../lib/database');
+var getDbConfig = require('./../lib/helper').getDbConfig;
 var samples = require('./../lib/data');
-var dbConf = config[driver];
+var dbConf = getDbConfig(driver);
 var categoryModel = require('./../lib/Category');
 var Schema = caminte.Schema;
 dbConf.host = process.env.DB_HOST || dbConf.host || '';

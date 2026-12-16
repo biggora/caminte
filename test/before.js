@@ -7,6 +7,8 @@
  **/
 
 var fs = require('fs');
+// Reject an invalid selection before loading suites or creating database files.
+require('./lib/adapter-profiles').resolve(process.env.CAMINTE_DRIVER);
 var dbDir = './db';
 var onlyJs = function(file) {
    return /\.js$/.test(file);

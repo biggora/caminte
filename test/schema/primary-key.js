@@ -18,9 +18,9 @@ var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
 var caminte = require('../../');
-var config = require('./../lib/database');
+var getDbConfig = require('./../lib/helper').getDbConfig;
 var Schema = caminte.Schema;
-var dbConf = config[driver];
+var dbConf = getDbConfig(driver);
 dbConf.host = process.env.DB_HOST || dbConf.host || '';
 
 // only the adapters that own their tables create the column

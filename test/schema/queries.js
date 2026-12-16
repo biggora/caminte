@@ -10,9 +10,9 @@ if (!process.env.NODE_ENV) {
 var driver = process.env.CAMINTE_DRIVER || 'sqlite';
 var should = require('should');
 var caminte = require('../../index');
-var config = require('./../lib/database');
+var getDbConfig = require('./../lib/helper').getDbConfig;
 var samples = require('./../lib/data');
-var dbConf = config[driver];
+var dbConf = getDbConfig(driver);
 var categoryModel = require('./../lib/Category');
 var Schema = caminte.Schema;
 dbConf.host = process.env.DB_HOST || dbConf.host || '';
@@ -246,7 +246,7 @@ describe(driver + ' - queries:', function () {
 
         // the redis, rethinkdb and riak adapters select by index and have no
         // counterpart of `or`
-        if (['redis', 'rethinkdb', 'riak'].indexOf(driver) === -1) {
+        if (['redis', 'rethinkdb', 'riak'].indexOf(dbConf.driver) === -1) {
 
             it('#or - must hold the keys of a part together', function (done) {
                 Category.all({

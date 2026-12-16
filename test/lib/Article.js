@@ -14,7 +14,7 @@
 module.exports = function (schema) {
     // a Cassandra record is keyed by a time UUID, so a column that holds the
     // id of another record is a text there
-    var refType = process.env.CAMINTE_DRIVER === 'cassandra' ? String : schema.Number;
+    var refType = schema.name === 'cassandra' ? String : schema.Number;
     var Article = schema.define('article', {
         active: {type: schema.Number, limit: 1, default: 0, index: true},
         mainpage: {type: schema.Number, limit: 1, index: true},

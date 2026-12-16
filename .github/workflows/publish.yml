@@ -52,7 +52,7 @@ jobs:
 
       - name: Lint and test
         run: |
-          npm run lint -- scripts/check-package.js scripts/sync-adapter-docs.js
+          npm run lint -- scripts/check-package.js scripts/sync-adapter-docs.js scripts/test-matrix.js docker/wait-ready.js
           npm run check:types
           npm test
           npm run test:sqlite

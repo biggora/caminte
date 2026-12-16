@@ -333,6 +333,14 @@ answers with an `AdapterError` where the adapter has none.
 `npm test` runs the unit and security suites and needs no database. Working
 on the repository (lint, coverage, type check) needs Node.js 20.19 or newer.
 
+`CAMINTE_DRIVER` accepts legacy test profiles as well as canonical adapter
+names and core aliases, case-insensitively: `sqlite`/`sqlite3`, `mongo`/`mongodb`,
+`couchdb`/`nano`, `tingo`/`tingodb`, `postgres`/`postgresql` and `arango`/`arangodb`.
+`mariadb` retains its dedicated server and port while using the `mysql` adapter.
+Unknown selections fail explicitly; Riak and browser HTTP have no server test
+configuration. The [contribution guide](./CONTRIBUTING.md#test-profiles-and-ci)
+describes coverage and exclusions. Existing npm and Makefile commands remain valid.
+
 The integration suites need the servers of `docker-compose.yml`:
 
     $ npm run docker:up            # docker compose up -d --wait
@@ -354,11 +362,14 @@ query and index services up after the bucket. A suite that runs right
 after `docker:up` can lose a connection because of it, so wait for the
 servers to answer real requests first:
 
-    $ node docker/wait-ready.js mysql firebird couchdb couchbase
+    $ CAMINTE_DOCKER=1 node docker/wait-ready.js mysql firebird couchdb couchbase
 
-The workflow does this before every integration suite. The script takes the
-names of the servers to wait for and exits with an error when one of them
-does not answer within two minutes.
+The workflow does this before every integration suite. The script accepts
+test profiles and core aliases. It probes MySQL/MariaDB, PostgreSQL, Firebird,
+CouchDB and Couchbase, and exits with an error when a probed server does not
+answer within two minutes. Other configured servers use Compose healthchecks.
+CI's service groups come from `test/lib/adapter-profiles.json`; inspect them
+with `node scripts/test-matrix.js`.
 
 The servers do not listen on their default ports, so that they do not get in
 the way of the ones installed on the machine: MySQL 3307, MariaDB 3308,

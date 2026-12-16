@@ -19,6 +19,8 @@ It is independent of the other CaminteJS repositories.
 | Schema, model factory, adapter loading and connection lifecycle | `lib/schema.js` |
 | Built-in adapter names, aliases, npm drivers and capabilities | `lib/adapter-registry.json` |
 | Generated capability table | `scripts/sync-adapter-docs.js`, `docs/adapters.md` |
+| Test selection, legacy names, server groups and CI matrix | `test/lib/adapter-profiles.json`, `adapter-profiles.js`, `scripts/test-matrix.js` |
+| Test connections and shared configuration accessor | `test/lib/database.js`, `helper.js` |
 | Model persistence methods and relations | `lib/abstract-class.js` |
 | Chainable queries | `lib/query.js` |
 | SQL construction | `lib/sql.js`, `lib/utils.js` |
@@ -64,6 +66,11 @@ suites need dedicated databases; follow CONTRIBUTING.md and inspect skips.
   `node scripts/sync-adapter-docs.js`; `--check` detects drift. Capabilities
   describe Caminte methods, including inherited migrations and no-op fallbacks,
   rather than all features of the database. Sync both CLI registry snapshots.
+  Test profile coverage and legacy aliases are checked in
+  `test/unit/test-profiles.js`. CI derives integration jobs from the profiles;
+  classify new adapters explicitly. Preserve the separate MariaDB profile,
+  existing `CAMINTE_DRIVER` values and connection environment overrides.
+  Suites use `getDbConfig()` and canonical driver names for conditional cases.
 - For a public API change, update `types/index.d.ts`, its compile-time
   examples and the relevant consumer documentation.
 - Drivers remain optional at runtime. Use canonical adapter names from the

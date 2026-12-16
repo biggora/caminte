@@ -36,10 +36,11 @@ npx tsx examples/typescript/basic-usage.ts   # the TypeScript example, run to it
 
 When you touch an adapter, run its real-database suite as well. Choose only
 the required dedicated services from `docker-compose.yml`, check their ports
-for conflicts, then run `node docker/wait-ready.js <driver>` and the matching
+for conflicts, then run `CAMINTE_DOCKER=1 node docker/wait-ready.js <driver>` and the matching
 `npm run docker:test:<driver>`. See "Running tests" in README.md for startup
-details. The SQLite script uses `CAMINTE_DRIVER=sqlite`; the schema name is
-`sqlite3`. Test configuration keys are not necessarily core adapter names.
+details. The SQLite script keeps `CAMINTE_DRIVER=sqlite`; the canonical schema
+name is `sqlite3`. Test selection accepts legacy profiles and core names or
+aliases case-insensitively; see the test profiles below.
 
 `npm run docker:down` removes Compose volumes. Use it only for the test
 environment you intended to discard, not a shared database installation.
@@ -82,13 +83,49 @@ test/
 └── benchmark/    # npm run test:bench
 ```
 
-`test/before.js` loads every suite. With `CAMINTE_DRIVER` set, the suites
-that need a database run against that driver; without it they skip.
+`npm test` explicitly selects the unit and security directories. Bare `mocha`
+uses `test/before.js`, which loads all suites, including database tests.
+`CAMINTE_DRIVER` selects their test profile; without it, they use SQLite.
 
 A new adapter gets a stand-in in `test/unit/adapters-<name>.js` and an
 entry in `test/security/query-injection.test.js`. A server for its
 integration suite goes into `docker-compose.yml` and into the integration
 matrix of `.github/workflows/ci.yml`.
+
+### Test profiles and CI
+
+`test/lib/adapter-profiles.json` maps test profiles to canonical adapters in
+`lib/adapter-registry.json`, their suite category and Compose service. The
+legacy names remain valid, including `sqlite`, `mongo`, `couchdb` and `tingo`.
+Canonical names (`sqlite3`, `mongodb`, `nano`, `tingodb`) and core aliases
+(`postgresql`, `arangodb`, `mysqldb`, `couch`, `rethink`) select the same profiles.
+The named `mariadb` profile takes precedence over the core alias: it uses the
+`mysql` adapter with the MariaDB server and its separate port.
+
+`test/lib/database.js` retains connection settings and environment overrides.
+Canonical driver names and GitLab service hosts come from the profiles.
+Suites call `test/lib/helper.js`'s `getDbConfig()` for a fresh configuration;
+they do not index it with the unnormalized environment value. Suite selection
+defaults to SQLite. The helper's no-argument default remains memory.
+An invalid or unconfigured `CAMINTE_DRIVER` fails before integration suites
+load, rather than silently testing memory or failing with an undefined config.
+
+The categories describe existing coverage: memory uses unit tests, SQLite
+uses the Node matrix, and configured servers use integration jobs. TingoDB's
+legacy configuration remains available but its optional driver is not installed
+by `npm ci`; it has no CI integration job. Riak has no integration configuration
+or development driver; HTTP needs a browser. These exclusions are explicit and
+do not remove adapters from the public ORM.
+
+Run `node scripts/test-matrix.js` to inspect the JSON used by GitHub Actions.
+CI builds its integration matrix from the profiles without importing drivers
+or installing dependencies. MariaDB keeps its own job; MongoDB and Mongoose
+share one MongoDB service. Couchbase retains its initialization command.
+`test/unit/test-profiles.js` checks registry coverage, aliases, legacy choices,
+connection overrides, readiness dispatch, Compose services and the existing
+matrix. A new adapter must receive a profile or an explicit exclusion reason.
+The adapter-specific SQL suites still have their deliberate coverage subsets;
+a broad capability flag does not enable untested cases automatically.
 
 The built-in names, aliases and driver packages are recorded in
 `lib/adapter-registry.json`. A new adapter or alias must update that file.

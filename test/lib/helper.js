@@ -201,10 +201,11 @@ exports.fixtures = {
 
 /**
  * Get a database config for the specified driver.
- * @param {string} driver - Driver name ('memory', 'sqlite', 'mysql', etc.)
+ * @param {string} driver - Test profile, canonical adapter name or core alias
  * @returns {Object} Database configuration
  */
 exports.getDbConfig = function getDbConfig(driver) {
   var configs = require('./database');
-  return configs[driver] || configs.memory;
+  var profile = require('./adapter-profiles').resolve(driver || 'memory');
+  return Object.assign({}, configs[profile]);
 };

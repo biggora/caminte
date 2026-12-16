@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npm run lint -- scripts/check-package.js scripts/sync-adapter-docs.js
+        run: npm run lint -- scripts/check-package.js scripts/sync-adapter-docs.js scripts/test-matrix.js docker/wait-ready.js
 
       - name: Check the types
         run: npm run check:types
@@ -78,53 +78,32 @@ jobs:
           flags: unittests
           fail_ci_if_error: false
 
+  integration-matrix:
+    name: Integration matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      - name: Resolve test profiles
+        id: matrix
+        run: echo "matrix=$(node scripts/test-matrix.js)" >> "$GITHUB_OUTPUT"
+
   integration:
     name: Integration (${{ matrix.name }})
     runs-on: ubuntu-latest
-    needs: lint
+    needs: [lint, integration-matrix]
 
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: mysql
-            services: mysql
-            drivers: mysql
-          - name: mariadb
-            services: mariadb
-            drivers: mariadb
-          - name: postgres
-            services: postgres
-            drivers: postgres
-          - name: mongo
-            services: mongo
-            drivers: mongo mongoose
-          - name: redis
-            services: redis
-            drivers: redis
-          - name: neo4j
-            services: neo4j
-            drivers: neo4j
-          - name: arangodb
-            services: arangodb
-            drivers: arango
-          - name: couchdb
-            services: couchdb
-            drivers: couchdb
-          - name: rethinkdb
-            services: rethinkdb
-            drivers: rethinkdb
-          - name: cassandra
-            services: cassandra
-            drivers: cassandra
-          - name: firebird
-            services: firebird
-            drivers: firebird
-          # a freshly started couchbase has no administrator and no bucket
-          - name: couchbase
-            services: couchbase
-            drivers: couchbase
-            init: bash docker/couchbase-init.sh
+      matrix: ${{ fromJSON(needs.integration-matrix.outputs.matrix) }}
 
     steps:
       - name: Checkout code

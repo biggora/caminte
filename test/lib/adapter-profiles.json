@@ -1,0 +1,24 @@
+{
+    "profiles": {
+        "memory": { "adapter": "memory", "suite": "unit" },
+        "sqlite": { "adapter": "sqlite3", "suite": "sqlite" },
+        "mysql": { "adapter": "mysql", "suite": "integration", "service": "mysql" },
+        "mariadb": { "adapter": "mysql", "suite": "integration", "service": "mariadb" },
+        "postgres": { "adapter": "postgres", "suite": "integration", "service": "postgres" },
+        "mongo": { "adapter": "mongodb", "suite": "integration", "service": "mongo" },
+        "mongoose": { "adapter": "mongoose", "suite": "integration", "service": "mongo" },
+        "redis": { "adapter": "redis", "suite": "integration", "service": "redis" },
+        "neo4j": { "adapter": "neo4j", "suite": "integration", "service": "neo4j" },
+        "arango": { "adapter": "arango", "suite": "integration", "service": "arangodb" },
+        "couchdb": { "adapter": "nano", "suite": "integration", "service": "couchdb" },
+        "rethinkdb": { "adapter": "rethinkdb", "suite": "integration", "service": "rethinkdb" },
+        "cassandra": { "adapter": "cassandra", "suite": "integration", "service": "cassandra" },
+        "firebird": { "adapter": "firebird", "suite": "integration", "service": "firebird" },
+        "couchbase": { "adapter": "couchbase", "suite": "integration", "service": "couchbase", "init": "bash docker/couchbase-init.sh" },
+        "tingo": { "adapter": "tingodb", "suite": "unavailable", "reason": "Optional tingodb driver is not installed by npm ci; the legacy profile remains available." }
+    },
+    "excluded": {
+        "riak": "No integration configuration or riak-js development dependency.",
+        "http": "Browser adapter; no Node database integration configuration."
+    }
+}
