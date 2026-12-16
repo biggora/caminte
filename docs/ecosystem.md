@@ -1,7 +1,7 @@
 # Choosing a CaminteJS package
 
-The ecosystem has four independent repositories. Each can be cloned on its
-own; no shared workspace, sibling checkout or global tool is required to
+The four CaminteJS packages have independent repositories. Each can be cloned
+on its own; no shared workspace, sibling checkout or global tool is required to
 develop a repository using its normal dependency installation.
 
 | Goal | Package | Entry point |
@@ -10,6 +10,20 @@ develop a repository using its normal dependency installation.
 | Add model, route, test or OpenAPI scaffolding to an existing project | [caminte-cli](https://github.com/biggora/caminte-cli) | `caminte` |
 | Generate a complete Express 5 REST application | [caminte-generator](https://github.com/biggora/caminte-generator) | `cjs-rest` |
 | Store Express 4/5 sessions using a CaminteJS adapter | [connect-caminte](https://github.com/biggora/connect-caminte) | `require('connect-caminte')(session)` |
+
+## Runnable applications and usage recipes
+
+[caminte-examples](https://github.com/biggora/caminte-examples) is a separate
+repository of complete applications and step-by-step usage recipes:
+
+- [Express API](https://github.com/biggora/caminte-examples/tree/main/examples/express-api): core ORM models, validation, relations, CRUD and persistent SQLite sessions.
+- [React + Vite](https://github.com/biggora/caminte-examples/tree/main/examples/react-vite) and [Vue + Vite](https://github.com/biggora/caminte-examples/tree/main/examples/vue-vite): browser clients that call the Express API.
+- [Next.js](https://github.com/biggora/caminte-examples/tree/main/examples/nextjs): direct ORM integration in Server Components and Server Actions.
+- [caminte-cli recipe](https://github.com/biggora/caminte-examples/blob/main/docs/recipes/caminte-cli.md): scaffold and run routes inside an existing Express project.
+- [caminte-generator recipe](https://github.com/biggora/caminte-examples/blob/main/docs/recipes/caminte-generator.md): generate and run a complete REST application with `cjs-rest`.
+
+The examples install published packages. Follow their own READMEs for Node.js
+requirements, pinned dependencies, database setup and verification commands.
 
 ## Choosing a CLI
 

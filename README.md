@@ -42,6 +42,18 @@ links describe the installed package version. Examples and development
 instructions in AGENTS.md remain on GitHub. Consult CHANGELOG.md and
 MIGRATION.md for version-specific changes.
 
+### Runnable examples
+
+[caminte-examples](https://github.com/biggora/caminte-examples) contains complete
+applications and usage recipes built with published CaminteJS packages:
+
+- [Express API](https://github.com/biggora/caminte-examples/tree/main/examples/express-api): models, relations, validation, CRUD and SQLite persistence.
+- [Next.js](https://github.com/biggora/caminte-examples/tree/main/examples/nextjs): server-side ORM queries in Server Components and mutations through Server Actions.
+- [React + Vite](https://github.com/biggora/caminte-examples/tree/main/examples/react-vite) and [Vue + Vite](https://github.com/biggora/caminte-examples/tree/main/examples/vue-vite): clients for the Express API, with database access kept on the server.
+
+Each example includes setup instructions and verification commands. Follow its
+README for the required Node.js version and pinned dependencies.
+
 <table>
     <tr>
       <td><img width="100" src="https://github.com/biggora/caminte/raw/master/media/memory.png"/></td>
