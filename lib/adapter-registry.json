@@ -1,19 +1,222 @@
 {
-    "memory": { "aliases": [], "driver": null },
-    "mysql": { "aliases": ["mysqldb", "mariadb"], "driver": "mysql2" },
-    "postgres": { "aliases": ["postgresql"], "driver": "pg" },
-    "sqlite3": { "aliases": ["sqlite"], "driver": "sqlite3" },
-    "firebird": { "aliases": [], "driver": "node-firebird" },
-    "mongodb": { "aliases": ["mongo"], "driver": "mongodb" },
-    "mongoose": { "aliases": [], "driver": "mongoose" },
-    "redis": { "aliases": [], "driver": "redis" },
-    "nano": { "aliases": ["couchdb", "couch"], "driver": "nano" },
-    "couchbase": { "aliases": [], "driver": "couchbase" },
-    "rethinkdb": { "aliases": ["rethink"], "driver": "rethinkdb" },
-    "neo4j": { "aliases": [], "driver": "neo4j-driver" },
-    "arango": { "aliases": ["arangodb"], "driver": "arangojs" },
-    "cassandra": { "aliases": [], "driver": "cassandra-driver" },
-    "tingodb": { "aliases": [], "driver": "tingodb" },
-    "riak": { "aliases": [], "driver": "riak-js" },
-    "http": { "aliases": [], "driver": null }
+    "memory": {
+        "aliases": [],
+        "driver": null,
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "noop",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "mysql": {
+        "aliases": [
+            "mysqldb",
+            "mariadb"
+        ],
+        "driver": "mysql2",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": true,
+            "rawQuery": true,
+            "autoupdate": "tables",
+            "automigrate": "drop-and-recreate-tables",
+            "isActual": true
+        }
+    },
+    "postgres": {
+        "aliases": [
+            "postgresql"
+        ],
+        "driver": "pg",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": true,
+            "autoupdate": "tables",
+            "automigrate": "drop-and-recreate-tables",
+            "isActual": true
+        }
+    },
+    "sqlite3": {
+        "aliases": [
+            "sqlite"
+        ],
+        "driver": "sqlite3",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": true,
+            "autoupdate": "tables",
+            "automigrate": "drop-and-recreate-tables",
+            "isActual": true
+        }
+    },
+    "firebird": {
+        "aliases": [],
+        "driver": "node-firebird",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": true,
+            "autoupdate": "tables",
+            "automigrate": "drop-and-recreate-tables",
+            "isActual": false
+        }
+    },
+    "mongodb": {
+        "aliases": [
+            "mongo"
+        ],
+        "driver": "mongodb",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "noop",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "mongoose": {
+        "aliases": [],
+        "driver": "mongoose",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "noop",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "redis": {
+        "aliases": [],
+        "driver": "redis",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "noop",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "nano": {
+        "aliases": [
+            "couchdb",
+            "couch"
+        ],
+        "driver": "nano",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "design-documents",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "couchbase": {
+        "aliases": [],
+        "driver": "couchbase",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "primary-index",
+            "automigrate": "delete-all-documents",
+            "isActual": false
+        }
+    },
+    "rethinkdb": {
+        "aliases": [
+            "rethink"
+        ],
+        "driver": "rethinkdb",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "tables-and-indexes",
+            "automigrate": "autoupdate",
+            "isActual": true
+        }
+    },
+    "neo4j": {
+        "aliases": [],
+        "driver": "neo4j-driver",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "constraints",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "arango": {
+        "aliases": [
+            "arangodb"
+        ],
+        "driver": "arangojs",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "collections-and-indexes",
+            "automigrate": "drop-and-recreate-collections",
+            "isActual": false
+        }
+    },
+    "cassandra": {
+        "aliases": [],
+        "driver": "cassandra-driver",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": true,
+            "autoupdate": "tables",
+            "automigrate": "drop-and-recreate-tables",
+            "isActual": true
+        }
+    },
+    "tingodb": {
+        "aliases": [],
+        "driver": "tingodb",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "directory-check",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "riak": {
+        "aliases": [],
+        "driver": "riak-js",
+        "capabilities": {
+            "runtime": "node",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "noop",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    },
+    "http": {
+        "aliases": [],
+        "driver": null,
+        "capabilities": {
+            "runtime": "browser",
+            "transactions": false,
+            "rawQuery": false,
+            "autoupdate": "noop",
+            "automigrate": "noop",
+            "isActual": false
+        }
+    }
 }

@@ -17,7 +17,8 @@ It is independent of the other CaminteJS repositories.
 |------|-------|
 | Public exports | `index.js` |
 | Schema, model factory, adapter loading and connection lifecycle | `lib/schema.js` |
-| Built-in adapter names, aliases and npm drivers | `lib/adapter-registry.json` |
+| Built-in adapter names, aliases, npm drivers and capabilities | `lib/adapter-registry.json` |
+| Generated capability table | `scripts/sync-adapter-docs.js`, `docs/adapters.md` |
 | Model persistence methods and relations | `lib/abstract-class.js` |
 | Chainable queries | `lib/query.js` |
 | SQL construction | `lib/sql.js`, `lib/utils.js` |
@@ -58,6 +59,11 @@ suites need dedicated databases; follow CONTRIBUTING.md and inspect skips.
   `docker-compose.yml`, `.github/workflows/ci.yml` and `docs/adapters.md`.
   Keep `lib/adapter-registry.json` in sync; loader and registry contracts
   are checked in `test/unit/adapter-loading.js` and `adapter-registry.js`.
+  Capability behavior is checked in `test/unit/adapter-capabilities.js` with
+  isolated recording drivers. Regenerate the guide table with
+  `node scripts/sync-adapter-docs.js`; `--check` detects drift. Capabilities
+  describe Caminte methods, including inherited migrations and no-op fallbacks,
+  rather than all features of the database. Sync both CLI registry snapshots.
 - For a public API change, update `types/index.d.ts`, its compile-time
   examples and the relevant consumer documentation.
 - Drivers remain optional at runtime. Use canonical adapter names from the

@@ -108,6 +108,11 @@ the adapter guide, install its driver and initialize its schema as documented.
 `automigrate()` can delete existing data; it is not an interchangeable name
 for `autoupdate()`.
 
+Agents and tooling can inspect `require('caminte/lib/adapter-registry.json')`
+without loading optional drivers. Each entry describes its aliases, driver
+and `capabilities`: runtime, transactions, raw queries and migration behavior.
+See the [capability table and field definitions](./docs/adapters.md#what-every-adapter-has).
+
 ## Overview
 
 * [Usage](#usage) - define, validate, relate, query, promise or callback

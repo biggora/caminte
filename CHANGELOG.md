@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Adapter capability metadata for runtime, transactions, raw queries and migration
+  effects, with behavior tests and a generated, drift-checked adapter guide table.
+
 - Static `lib/adapter-registry.json` with built-in adapter names, aliases and
   npm driver packages, readable without loading database drivers.
 - Case-insensitive `postgresql` and `arangodb` aliases for `postgres` and `arango`.

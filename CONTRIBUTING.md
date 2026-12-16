@@ -96,6 +96,25 @@ The built-in names, aliases and driver packages are recorded in
 `test/unit/adapter-loading.js` checks actual driver loading, error preservation
 and legacy extension paths in isolated processes, without database servers.
 
+Each registry entry also has `capabilities`, describing Caminte operations,
+not every feature of the database driver. `test/unit/adapter-capabilities.js`
+checks real adapter methods through recording stand-in drivers in isolated
+processes, including migration effects, unsupported APIs and inherited methods.
+When changing behavior, review its declaration and the relevant integration
+suite. These stand-ins do not establish compatibility with a live server.
+
+The table in `docs/adapters.md` comes from the registry. After editing it:
+
+```bash
+node scripts/sync-adapter-docs.js
+node scripts/sync-adapter-docs.js --check
+```
+
+Only the marked table is regenerated. Unit tests check drift and preservation
+of surrounding prose. Keep adapter-specific limitations in the guide, and
+sync the complete registry into both CLI repositories using their existing
+`scripts/sync-adapters.js`. Metadata does not change runtime dispatch.
+
 Coverage of `lib/` without the adapters is checked by `.nycrc`: 80 % of the
 statements, lines and functions, 65 % of the branches.
 

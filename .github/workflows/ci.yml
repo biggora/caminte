@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npm run lint -- scripts/check-package.js
+        run: npm run lint -- scripts/check-package.js scripts/sync-adapter-docs.js
 
       - name: Check the types
         run: npm run check:types

@@ -19,13 +19,15 @@ npm archive and can be read without loading drivers or opening connections:
 
 ```javascript
 const registry = require('caminte/lib/adapter-registry.json');
-console.log(registry.postgres); // { aliases: ['postgresql'], driver: 'pg' }
+console.log(registry.postgres.driver); // pg
+console.log(registry.postgres.capabilities.rawQuery); // true
 ```
 
 Each key is a built-in adapter name. `aliases` lists accepted alternatives;
 `driver` is the npm driver package, or `null` when no npm database driver is
-needed (`memory` and the browser-only `http` adapter). The registry describes
-loading, not a guarantee of equivalent database capabilities.
+needed (`memory` and the browser-only `http` adapter). `capabilities` describes
+the adapter's Caminte operations; its fields are explained below. The JSON is
+descriptive metadata: it does not change dispatch or enforce permissions.
 
 Adapter objects, absolute file paths and external `caminte-<name>` packages
 remain supported. Absolute paths preserve their case, including on Windows.
@@ -67,23 +69,71 @@ compatibility with every version of that driver.
 ## What every adapter has
 
 Models share validation, hooks and the callback/Promise API, but not every
-adapter implements every operation or condition. Check the table and each
-adapter's notes before relying on database-specific behavior:
+adapter implements every operation or condition. The table below is generated
+from the registry. It describes current adapter behavior, including inherited
+methods, rather than everything the underlying database or driver can do:
 
-| Adapter | `autoupdate()` | `automigrate()` | `isActual()` | Transactions | Raw `Model.query()` |
-|---------|----------------|-----------------|--------------|--------------|---------------------|
-| memory, http, riak | nothing | nothing | - | - | - |
-| redis | nothing | nothing | - | - | - |
-| mongodb, mongoose | indexes | nothing | - | - | - |
-| sqlite3, mysql, mariadb, postgres | tables and indexes | drops and recreates the tables | yes | MySQL and MariaDB | yes |
-| firebird | tables | drops and recreates the tables | - | - | yes |
-| cassandra | tables | - | yes | - | yes |
-| arango | collections and indexes | drops and recreates the collections | - | - | - |
-| neo4j | a uniqueness constraint per model | nothing | - | - | - |
-| nano | the design document of every model | nothing | - | - | - |
-| rethinkdb | tables and indexes | the same as `autoupdate()`: nothing is dropped | yes | - | - |
-| tingodb | indexes | nothing | - | - | - |
-| couchbase | the primary index of the bucket | deletes every document of the bucket | - | - | - |
+<!-- adapter-capabilities:start -->
+| Adapter | Runtime | `autoupdate()` | `automigrate()` | `isActual()` check | Transactions | Raw `Model.query()` |
+|---|---|---|---|---|---|---|
+| `memory` | node | `noop` | `noop` | no | no | no |
+| `mysql` | node | `tables` | `drop-and-recreate-tables` | yes | yes | yes |
+| `postgres` | node | `tables` | `drop-and-recreate-tables` | yes | no | yes |
+| `sqlite3` | node | `tables` | `drop-and-recreate-tables` | yes | no | yes |
+| `firebird` | node | `tables` | `drop-and-recreate-tables` | no | no | yes |
+| `mongodb` | node | `noop` | `noop` | no | no | no |
+| `mongoose` | node | `noop` | `noop` | no | no | no |
+| `redis` | node | `noop` | `noop` | no | no | no |
+| `nano` | node | `design-documents` | `noop` | no | no | no |
+| `couchbase` | node | `primary-index` | `delete-all-documents` | no | no | no |
+| `rethinkdb` | node | `tables-and-indexes` | `autoupdate` | yes | no | no |
+| `neo4j` | node | `constraints` | `noop` | no | no | no |
+| `arango` | node | `collections-and-indexes` | `drop-and-recreate-collections` | no | no | no |
+| `cassandra` | node | `tables` | `drop-and-recreate-tables` | yes | no | yes |
+| `tingodb` | node | `directory-check` | `noop` | no | no | no |
+| `riak` | node | `noop` | `noop` | no | no | no |
+| `http` | browser | `noop` | `noop` | no | no | no |
+<!-- adapter-capabilities:end -->
+
+`runtime` names the adapter's intended environment. `http` requires browser
+globals such as jQuery's `$`; it is not a Node database backend. This field
+does not promise a browser build of the ORM or its drivers.
+
+`transactions` describes the complete `Schema.begin/commit/rollback` API.
+For example, PostgreSQL and Redis drivers have their own transaction features,
+but their Caminte adapters do not expose this API. `rawQuery` refers only to
+`Model.query()`, not to internal driver requests.
+
+`autoupdate` describes the work requested by `Schema.autoupdate()`:
+
+- `noop`: no adapter method; the Schema call succeeds without migration work.
+- `directory-check`: TingoDB checks that its directory exists; it creates no indexes here.
+- `tables`: creates missing tables or changes columns; index handling varies by adapter.
+- `tables-and-indexes`: RethinkDB creates missing tables and ensures indexes.
+- `collections-and-indexes`: ArangoDB creates collections and requests indexes.
+- `constraints`: Neo4j requests a uniqueness constraint on `_id` per model.
+- `design-documents`: Nano writes each model's CouchDB design document.
+- `primary-index`: Couchbase requests its bucket's primary index.
+
+`automigrate` describes the work requested by `Schema.automigrate()`:
+
+- `noop`: no adapter method; the Schema call succeeds without migration work.
+- `drop-and-recreate-tables`: deletes the model tables and recreates them,
+  including Cassandra's inherited SQL implementation and Firebird's `RECREATE TABLE`.
+- `drop-and-recreate-collections`: ArangoDB deletes and recreates model collections.
+- `delete-all-documents`: Couchbase deletes every document in the bucket,
+  including documents outside the declared models, then requests the primary index.
+- `autoupdate`: RethinkDB delegates to its update operation, without dropping tables.
+
+`isActual: true` means the adapter checks for schema changes. `false` means
+there is no adapter check: the connected Schema fallback resolves to `true`,
+which is not proof that the database matches the models.
+
+These are descriptions of operations, not data-preservation or error-reporting
+guarantees. Even `autoupdate()` can change or drop columns. Some adapters catch
+index/constraint errors; read their notes and use dedicated migration databases.
+MongoDB, Mongoose and TingoDB declare or create indexes while defining models,
+separately from `Schema.autoupdate()`.
 
 `Model.update(filter, data)` exists on every adapter but http and
 riak. `Model.ensureIndex(fields, params)` on mysql, sqlite3, mongodb,
@@ -455,6 +505,7 @@ const schema = new Schema('cassandra', {
 - CQL with bound values
 - The keyspace is created when it is missing (`replicationFactor`, 1 by default)
 - `autoupdate()` creates the tables; `isActual()`
+- `automigrate()` inherits the SQL implementation: it drops and recreates model tables
 - Counter columns and TimeUUID ids: a model that names no primary key gets `id timeuuid PRIMARY KEY`
 - A raw statement: `Model.query(cql)`
 
@@ -592,7 +643,7 @@ const schema = new Schema('tingodb', {
 
 **Notes:**
 - No separate server needed
-- `autoupdate()` creates the indexes
+- `autoupdate()` only checks the database directory; indexes are requested when models are defined
 - The adapter is not covered by the integration suite: the driver is not
   installed with the repository
 

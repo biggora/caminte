@@ -92,6 +92,10 @@ async function check() {
 const assert = require('node:assert/strict');
 const { Schema, AdapterError, errorCodes } = require('caminte');
 const registry = require('caminte/lib/adapter-registry.json');
+assert.equal(registry.memory.capabilities.autoupdate, 'noop');
+assert.equal(registry.http.capabilities.runtime, 'browser');
+assert.equal(registry.mysql.capabilities.transactions, true);
+assert.equal(registry.cassandra.capabilities.automigrate, 'drop-and-recreate-tables');
 
 if (process.argv[2] === 'loading-errors') {
     for (const [alias, name] of [['postgresql', 'postgres'], ['arangodb', 'arango']]) {
