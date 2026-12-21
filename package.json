@@ -175,7 +175,7 @@
         "mysql2": "^3.26.6",
         "nano": "^10.1.4",
         "neo4j-driver": "^6.3.2",
-        "node-firebird": "2.27.1",
+        "node-firebird": "2.28.0",
         "nyc": "^18.0.0",
         "pg": "^8.23.1",
         "prettier": "^3.10.2",
